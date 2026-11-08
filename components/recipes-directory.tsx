@@ -2,11 +2,23 @@
 
 import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
-import { Recipe } from '@/lib/recipes-data'
 import { Search, Clock, ChefHat, ChevronLeft, ChevronRight } from 'lucide-react'
 
+// Only the fields the list needs. Sending whole recipes (steps, every ingredient) made the
+// page about 2.7 MB; this slim shape keeps search working at a fraction of the size.
+export interface DirectoryRecipe {
+  id: string
+  title: string
+  category: string
+  difficulty: string
+  cookTime: string
+  description: string
+  itemCount: number
+  searchText: string
+}
+
 interface RecipesDirectoryProps {
-  initialRecipes: Recipe[]
+  initialRecipes: DirectoryRecipe[]
 }
 
 const PAGE_SIZE = 24
@@ -37,9 +49,7 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
 
       const matchesSearch =
         r.title.toLowerCase().includes(query) ||
-        r.description.toLowerCase().includes(query) ||
-        r.ingredients.some((ing) => ing.item.toLowerCase().includes(query)) ||
-        r.tags.some((tag) => tag.toLowerCase().includes(query))
+        r.searchText.includes(query)
 
       return matchesCategory && matchesSearch
     })
@@ -136,7 +146,7 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
               </div>
               <div className="flex items-center gap-1.5">
                 <ChefHat className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{recipe.ingredients.length} items</span>
+                <span>{recipe.itemCount} items</span>
               </div>
               <span className="text-emerald-600 dark:text-emerald-400 font-bold group-hover:translate-x-1 transition-transform">
                 View Recipe →

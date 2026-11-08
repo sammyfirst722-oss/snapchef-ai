@@ -1,7 +1,8 @@
+import { SITE_URL } from '@/lib/site'
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { RECIPES_DATA } from '@/lib/recipes-data'
-import { RecipesDirectory } from '@/components/recipes-directory'
+import { RecipesDirectory, type DirectoryRecipe } from '@/components/recipes-directory'
 import { Camera, Sparkles, Utensils } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -14,9 +15,21 @@ export const metadata: Metadata = {
       'Browse 1,200+ tested recipes for any meal. Scale servings, check nutrition, or snap a photo of your fridge to find recipes with what you have.',
   },
   alternates: {
-    canonical: 'https://snapchef-ai-eight.vercel.app/recipes',
+    canonical: `${SITE_URL}/recipes`,
   },
 }
+
+const DIRECTORY_RECIPES: DirectoryRecipe[] = RECIPES_DATA.map((r) => ({
+  id: r.id,
+  title: r.title,
+  category: r.category,
+  difficulty: r.difficulty,
+  cookTime: r.cookTime,
+  description: r.description.length > 140 ? r.description.slice(0, 140).replace(/\s+\S*$/, '') + '…' : r.description,
+  itemCount: r.ingredients.length,
+  // Search covers title, ingredient names and tags (descriptions left out to keep the page small).
+  searchText: [r.title, ...r.ingredients.map((i) => i.item), ...r.tags].join(' ').toLowerCase(),
+}))
 
 export default function RecipesPage() {
   return (
@@ -58,7 +71,7 @@ export default function RecipesPage() {
         </div>
 
         {/* Directory Grid */}
-        <RecipesDirectory initialRecipes={RECIPES_DATA} />
+        <RecipesDirectory initialRecipes={DIRECTORY_RECIPES} />
 
         {/* Bottom Banner */}
         <div className="p-8 rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white text-center space-y-4 shadow-xl shadow-emerald-950/20">

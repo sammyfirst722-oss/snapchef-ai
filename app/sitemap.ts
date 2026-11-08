@@ -1,9 +1,10 @@
+import { SITE_URL } from '@/lib/site'
 import { MetadataRoute } from 'next'
 import { RECIPES_DATA } from '@/lib/recipes-data'
 import { INGREDIENT_PAIRS } from '@/lib/ingredient-pairs-data'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://snapchef-ai-eight.vercel.app'
+  const baseUrl = `${SITE_URL}`
   const now = new Date()
 
   // 1. Core static pages

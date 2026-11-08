@@ -91,6 +91,9 @@ export function RecipeScaler({ baseServings, ingredients, instructions, recipeTi
           <div className="text-xs font-semibold text-gray-500">Fat</div>
         </div>
       </div>
+      <p className="-mt-3 text-center text-[11px] text-gray-500">
+        Rough estimate per serving, based on ingredient types. Not exact nutrition facts.
+      </p>
 
       {/* Grocery Delivery Affiliate CTA */}
       <GroceryAffiliate ingredients={ingredients} recipeTitle={recipeTitle || 'this recipe'} />

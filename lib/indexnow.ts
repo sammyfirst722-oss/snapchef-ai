@@ -5,7 +5,8 @@
  */
 
 export const INDEXNOW_KEY = 'e4f5a892b1044cbcae7832dbfa961e05'
-export const DEFAULT_HOST = 'snapchef-ai-eight.vercel.app'
+import { SITE_HOST } from './site'
+export const DEFAULT_HOST = SITE_HOST
 
 export interface IndexNowResponse {
   success: boolean

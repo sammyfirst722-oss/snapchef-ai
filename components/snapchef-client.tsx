@@ -1234,6 +1234,9 @@ export function SnapChefClient() {
                        ))
                     })()}
                  </div>
+                 <p className="text-center text-[11px] text-muted-foreground">
+                    Rough estimate per serving, based on ingredient types. Not exact nutrition facts.
+                 </p>
               </div>
 
               {/* Ingredients Breakdown */}

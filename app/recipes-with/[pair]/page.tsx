@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/site'
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -87,7 +88,7 @@ export async function generateMetadata({ params }: PairPageProps): Promise<Metad
       images: ['/icons/icon-512.png'],
     },
     alternates: {
-      canonical: `https://snapchef-ai-eight.vercel.app/recipes-with/${pair.slug}`,
+      canonical: `${SITE_URL}/recipes-with/${pair.slug}`,
     },
   }
 }
@@ -128,19 +129,19 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
           '@type': 'ListItem',
           position: 1,
           name: 'Home',
-          item: 'https://snapchef-ai-eight.vercel.app',
+          item: `${SITE_URL}`,
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'All Recipes',
-          item: 'https://snapchef-ai-eight.vercel.app/recipes',
+          item: `${SITE_URL}/recipes`,
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: `Recipes with ${pair.title}`,
-          item: `https://snapchef-ai-eight.vercel.app/recipes-with/${pair.slug}`,
+          item: `${SITE_URL}/recipes-with/${pair.slug}`,
         },
       ],
     },
@@ -148,14 +149,14 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
       '@type': 'CollectionPage',
       name: `Best Recipes with ${pair.nameA} and ${pair.nameB}`,
       description: `Curated collection of ${recipes.length} tested meals containing ${pair.nameA} and ${pair.nameB}.`,
-      url: `https://snapchef-ai-eight.vercel.app/recipes-with/${pair.slug}`,
+      url: `${SITE_URL}/recipes-with/${pair.slug}`,
       mainEntity: {
         '@type': 'ItemList',
         itemListElement: recipes.slice(0, 10).map((recipe, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: recipe.title,
-          url: `https://snapchef-ai-eight.vercel.app/recipe/${recipe.id}`,
+          url: `${SITE_URL}/recipe/${recipe.id}`,
         })),
       },
     },

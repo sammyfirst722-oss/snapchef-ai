@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/site'
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -26,18 +27,26 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
     }
   }
 
-  const ingredientNames = recipe.ingredients.map((i) => i.item).join(', ')
+  // Short title that fits in Google's ~60 characters; drop the "(Slow-Simmered ...)" suffix.
+  const core = recipe.title.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  const shortTitle = core.length > 52 ? core.slice(0, 52).replace(/\s+\S*$/, '') : core
+  // Total time = prep + cook (the old title showed prep time only, which disagreed with the page).
+  const mins = (v: string) => parseInt(String(v).match(/\d+/)?.[0] ?? '0', 10)
+  const totalMins = mins(recipe.prepTime) + mins(recipe.cookTime)
+  const blurb = recipe.description.replace(/\s*Ready in (just )?\d+ ?mins\.?/gi, '').trim()
+  const full = totalMins > 0 ? `${totalMins}-minute recipe. ${blurb}` : blurb
+  const clipped = full.length > 155 ? full.slice(0, 155).replace(/\s+\S*$/, '') + '…' : full
 
   return {
-    title: `${recipe.title} - Easy ${recipe.prepTime} Recipe | SnapChef AI`,
-    description: `${recipe.description} Made with ${ingredientNames}. Ready in ${recipe.cookTime}.`,
+    title: `${shortTitle} Recipe | SnapChef AI`,
+    description: clipped,
     openGraph: {
       title: `${recipe.title} | SnapChef AI`,
       description: recipe.description,
       images: [recipe.imageUrl || '/icons/icon-512.png'],
     },
     alternates: {
-      canonical: `https://snapchef-ai-eight.vercel.app/recipe/${recipe.id}`,
+      canonical: `${SITE_URL}/recipe/${recipe.id}`,
     },
   }
 }
@@ -58,7 +67,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
     '@type': 'Recipe',
     name: recipe.title,
     description: recipe.description,
-    image: [recipe.imageUrl || 'https://snapchef-ai-eight.vercel.app/icons/icon-512.png'],
+    image: [recipe.imageUrl || `${SITE_URL}/icons/icon-512.png`],
     prepTime: `PT${recipe.prepTime.replace(/\D/g, '')}M`,
     cookTime: `PT${recipe.cookTime.replace(/\D/g, '')}M`,
     recipeYield: `${recipe.servings} servings`,
