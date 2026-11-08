@@ -5,7 +5,7 @@ import {
   extractJsonFromText,
   getOpenRouterApiKey,
   OPENROUTER_RECIPE_PRIMARY_MODEL,
-  OPENROUTER_BACKUP_MODEL,
+  OPENROUTER_RECIPE_FALLBACK_MODEL,
 } from '@/lib/openrouter'
 
 // Limit: 5 recipe generations per 60 seconds per IP to protect API costs
@@ -188,7 +188,7 @@ Do not include any conversational text or markdown code fences outside the JSON.
       // Tier 2: Paid Backup Model (openai/gpt-4o-mini)
       try {
         const backupRes = await callOpenRouterChat({
-          model: OPENROUTER_BACKUP_MODEL,
+          model: OPENROUTER_RECIPE_FALLBACK_MODEL,
           messages,
           maxTokens: 1500,
           temperature: 0.5,

@@ -12,10 +12,16 @@ export const OPENROUTER_FREE_RECIPE_MODEL = 'openrouter/free'
 export const OPENROUTER_FREE_VISION_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
 export const OPENROUTER_PAID_BACKUP_MODEL = 'openai/gpt-4o-mini'
 
+// Fast mode (default ON): the paid model answers first, so scans and recipes take seconds instead of
+// waiting on slow free models. The free models become the backup. Set SNAPCHEF_FAST_MODE=0 in Vercel
+// (and redeploy) to go back to free-first.
+const FAST_MODE = process.env.SNAPCHEF_FAST_MODE !== '0'
+
 // Semantic aliases
-export const OPENROUTER_RECIPE_PRIMARY_MODEL = OPENROUTER_FREE_RECIPE_MODEL
-export const OPENROUTER_VISION_PRIMARY_MODEL = OPENROUTER_FREE_VISION_MODEL
-export const OPENROUTER_BACKUP_MODEL = OPENROUTER_PAID_BACKUP_MODEL
+export const OPENROUTER_RECIPE_PRIMARY_MODEL = FAST_MODE ? OPENROUTER_PAID_BACKUP_MODEL : OPENROUTER_FREE_RECIPE_MODEL
+export const OPENROUTER_VISION_PRIMARY_MODEL = FAST_MODE ? OPENROUTER_PAID_BACKUP_MODEL : OPENROUTER_FREE_VISION_MODEL
+export const OPENROUTER_BACKUP_MODEL = FAST_MODE ? OPENROUTER_FREE_VISION_MODEL : OPENROUTER_PAID_BACKUP_MODEL // vision backup
+export const OPENROUTER_RECIPE_FALLBACK_MODEL = FAST_MODE ? OPENROUTER_FREE_RECIPE_MODEL : OPENROUTER_PAID_BACKUP_MODEL // text backup
 
 // Legacy aliases for backward compatibility
 export const OPENROUTER_PRIMARY_MODEL = OPENROUTER_RECIPE_PRIMARY_MODEL
