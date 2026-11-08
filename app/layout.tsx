@@ -3,6 +3,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SwRegister } from '@/components/sw-register'
 import { EcosystemFooter } from '@/components/ecosystem-footer'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default function RootLayout({
           <Toaster position="top-center" richColors closeButton />
           <SwRegister />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   )
