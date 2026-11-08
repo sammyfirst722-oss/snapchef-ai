@@ -8,8 +8,8 @@ import {
   OPENROUTER_RECIPE_FALLBACK_MODEL,
 } from '@/lib/openrouter'
 
-// Limit: 5 recipe generations per 60 seconds per IP to protect API costs
-const RECIPE_LIMIT = 5
+// Limit: 10 requests per 60 seconds per IP (one generation now makes 2 requests: first recipe, then a top-up)
+const RECIPE_LIMIT = 10
 const RECIPE_WINDOW_SECONDS = 60
 
 // AI calls can take a while: allow up to 60 seconds before Vercel cuts the request off.

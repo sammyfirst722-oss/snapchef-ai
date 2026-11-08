@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -105,6 +105,9 @@ export function AiLeftoverGenerator({
     }
   }
 
+  // Counts generations so a late background top-up from an older click is dropped, not appended to newer results.
+  const genIdRef = useRef(0)
+
   const handleGenerate = async (appendMore = false) => {
     const fridge = getFridgeItems()
     if (fridge.length === 0) {
@@ -123,6 +126,7 @@ export function AiLeftoverGenerator({
     }
 
     setLoading(true)
+    const myGen = ++genIdRef.current
 
     try {
       const previousTitles = recipes.map((r) => r.title)
@@ -168,8 +172,10 @@ export function AiLeftoverGenerator({
       // Background top-up: failures here are silent because the first recipe is already on screen.
       try {
         const more = await requestRecipes(2, [...previousTitles, ...first.map((r) => r.title)])
-        setRecipes((prev) => [...prev, ...more])
-        toast.success('Added ' + more.length + ' more custom meals!')
+        if (genIdRef.current === myGen) {
+          setRecipes((prev) => [...prev, ...more])
+          toast.success('Added ' + more.length + ' more custom meals!')
+        }
       } catch (moreErr) {
         console.warn('Background recipe top-up failed:', moreErr)
       }

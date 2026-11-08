@@ -35,7 +35,8 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
   const totalMins = mins(recipe.prepTime) + mins(recipe.cookTime)
   const blurb = recipe.description.replace(/\s*Ready in (just )?\d+ ?mins\.?/gi, '').trim()
   const full = totalMins > 0 ? `${totalMins}-minute recipe. ${blurb}` : blurb
-  const clipped = full.length > 155 ? full.slice(0, 155).replace(/\s+\S*$/, '') + '…' : full
+  const cut = full.slice(0, 155)
+  const clipped = full.length > 155 ? (cut.replace(/\s+\S*$/, '') || cut) + '…' : full
 
   return {
     title: `${shortTitle} Recipe | SnapChef AI`,
