@@ -126,42 +126,52 @@ export function AiLeftoverGenerator({
 
     try {
       const previousTitles = recipes.map((r) => r.title)
-      const res = await fetch('/api/generate-recipe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ingredients: fridge,
-          preferences: { style: selectedTag },
-          customPrompt: customNote,
-          count: 3,
-          previousTitles,
-        }),
-      })
 
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to generate recipe')
-
-      const newRecipes: GeneratedRecipe[] = Array.isArray(data.recipes) && data.recipes.length > 0
-        ? data.recipes
-        : data.recipe
-        ? [data.recipe]
-        : []
-
-      if (newRecipes.length === 0) {
-        throw new Error('No recipes returned')
+      // Ask for ONE recipe first so it shows in a few seconds, then fetch two more in the background.
+      // (Writing three recipes in one answer is what made people wait 15+ seconds.)
+      const requestRecipes = async (count: number, titles: string[]): Promise<GeneratedRecipe[]> => {
+        const res = await fetch('/api/generate-recipe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ingredients: fridge,
+            preferences: { style: selectedTag },
+            customPrompt: customNote,
+            count,
+            previousTitles: titles,
+          }),
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || 'Failed to generate recipe')
+        const list: GeneratedRecipe[] = Array.isArray(data.recipes) && data.recipes.length > 0
+          ? data.recipes
+          : data.recipe
+          ? [data.recipe]
+          : []
+        if (list.length === 0) throw new Error('No recipes returned')
+        return list
       }
 
+      const first = await requestRecipes(1, previousTitles)
       recordGeneration()
 
+      const baseLen = appendMore ? recipes.length : 0
       if (appendMore) {
-        const currentLen = recipes.length
-        setRecipes((prev) => [...prev, ...newRecipes])
-        setActiveIndex(currentLen)
-        toast.success(`Invented 3 more custom meals! 🍳✨`)
+        setRecipes((prev) => [...prev, ...first])
       } else {
-        setRecipes(newRecipes)
-        setActiveIndex(0)
-        toast.success(`Invented ${newRecipes.length} custom meals! 👨‍🍳✨`)
+        setRecipes(first)
+      }
+      setActiveIndex(baseLen)
+      setLoading(false)
+      toast.success('Your first custom meal is ready!')
+
+      // Background top-up: failures here are silent because the first recipe is already on screen.
+      try {
+        const more = await requestRecipes(2, [...previousTitles, ...first.map((r) => r.title)])
+        setRecipes((prev) => [...prev, ...more])
+        toast.success('Added ' + more.length + ' more custom meals!')
+      } catch (moreErr) {
+        console.warn('Background recipe top-up failed:', moreErr)
       }
     } catch (err: any) {
       console.error(err)

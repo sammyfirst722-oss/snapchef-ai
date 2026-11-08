@@ -123,6 +123,7 @@ export async function callOpenRouterChat({
 
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS)
+  const startedAt = Date.now()
 
   try {
     const response = await fetch(OPENROUTER_API_URL, {
@@ -157,6 +158,8 @@ export async function callOpenRouterChat({
       return null
     }
 
+    // Timing only (no prompts, no keys) so real speed shows up in Vercel logs.
+    console.info(`[ai-timing] ${model} ${Date.now() - startedAt}ms`)
     return {
       content: content.trim(),
       modelUsed: data?.model || model,
