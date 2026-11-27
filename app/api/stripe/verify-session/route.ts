@@ -23,9 +23,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const stripe = new Stripe(stripeKey, { apiVersion: '2024-04-10' as any })
+    const stripe = new Stripe(stripeKey, { apiVersion: '2024-04-10' as Stripe.LatestApiVersion })
     const session = await stripe.checkout.sessions.retrieve(sessionId)
-    const result = checkProSession(session as any, Math.floor(Date.now() / 1000))
+    const result = checkProSession(session, Math.floor(Date.now() / 1000))
     if (!result.ok) {
       return NextResponse.json({ ok: false, reason: result.reason }, { status: 402 })
     }

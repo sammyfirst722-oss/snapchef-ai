@@ -1,0 +1,21 @@
+{
+  "pair": "garlic-and-honey",
+  "title": "Why Garlic and Honey Works So Well Together",
+  "flavorProfile": "The union of garlic and honey creates a sophisticated balance between pungent, sulfurous savory notes and complex, floral sweetness. Raw garlic provides a sharp, biting heat that is rapidly mellowed by the viscosity and sugar content of honey, transforming the allicin compounds into a smoother, more rounded flavor profile. This combination bridges the gap between sweet and savory, making it an ideal glaze for proteins or a base for dressings where the honey acts as a carrier for the garlic's aromatic oils, ensuring even distribution of flavor without the harshness of raw cloves.",
+  "nutritionalSynergy": "Combining garlic and honey leverages the synergistic effects of allicin and phenolic compounds. Honey contains antioxidants such as flavonoids and phenolic acids that can protect the volatile sulfur compounds in garlic from oxidation, potentially enhancing the bioavailability of garlic's health-promoting properties. Together, they offer a dual-action benefit: honey provides immediate energy and antimicrobial support, while garlic contributes to cardiovascular health and immune modulation, creating a functional food matrix that supports metabolic and immune systems more effectively than either ingredient alone.",
+  "prepTechniques": [
+    "Mince garlic extremely fine or press it into a paste before mixing with honey to maximize surface area and ensure the pungent compounds are evenly suspended in the viscous sugar matrix, preventing localized hot spots of flavor.",
+    "Use low-heat reduction to caramelize the honey while gently cooking the garlic, which mellows the sharpness of the alliinase enzyme and develops a deeper, nutty sweetness without burning the sugars.",
+    "Finish dishes with a drizzle of raw garlic-honey mixture over warm proteins or roasted vegetables to preserve the volatile aromatic compounds and provide a contrasting textural element of sticky sweetness against savory char."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Garlic and Honey?",
+      "a": "Store garlic-honey mixtures in an airtight glass container in the refrigerator for up to two weeks. If the mixture contains dairy or fresh herbs, consume within three days. For long-term storage, freeze the mixture in ice cube trays to create convenient glaze portions that can be thawed directly in a pan."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "For honey, use maple syrup or agave nectar for a similar viscosity, though the flavor profile will shift from floral to earthy or neutral. For garlic, use garlic powder for a milder, more uniform flavor, or roasted garlic for a sweeter, less pungent profile that complements the sweetness of the honey without the sharp bite of raw cloves."
+    }
+  ]
+}

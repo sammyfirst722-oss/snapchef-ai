@@ -60,6 +60,7 @@ export function IngredientPairDirectory({
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
+            aria-label={`Search ${pair.nameA} and ${pair.nameB} recipes`}
             placeholder={`Search ${pair.nameA} & ${pair.nameB} recipes...`}
             value={search}
             onChange={(e) => {
@@ -75,6 +76,7 @@ export function IngredientPairDirectory({
           {categories.map((cat) => (
             <button
               key={cat}
+              aria-pressed={selectedCategory === cat}
               onClick={() => {
                 setSelectedCategory(cat)
                 setPage(1)
@@ -251,7 +253,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
       <div className="pt-4 mt-3 border-t border-gray-50 dark:border-gray-800 flex items-center justify-between">
         <Link
           href={`/recipe/${recipe.id}`}
-          className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 hover:text-emerald-700 group-hover:translate-x-0.5 transition-all"
+          className="inline-flex items-center gap-1 min-h-8 py-1.5 text-xs font-black text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 group-hover:translate-x-0.5 transition-all"
         >
           View Recipe
           <ArrowRight className="w-3.5 h-3.5" />

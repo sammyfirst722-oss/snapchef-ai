@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Volume2,
   VolumeX,
-  Languages,
   Sparkles,
 } from 'lucide-react'
 import { Recipe } from '@/lib/recipes-data'
@@ -56,7 +55,7 @@ export function CookMode({
   initialLanguage = 'en',
 }: CookModeProps) {
   const [currentStep, setCurrentStep] = useState(0)
-  const [timeLeft, setTimeLeft] = useState<number | null>(null)
+  const [timeLeft, setTimeLeft] = useState<number | null>(() => extractTimeInSeconds(recipe.instructions[0] || ''))
   const [timerRunning, setTimerRunning] = useState(false)
   const [showIngredients, setShowIngredients] = useState(false)
 
@@ -65,8 +64,10 @@ export function CookMode({
   const [speechRate, setSpeechRate] = useState<SpeechRate>(1.0)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [autoRead, setAutoRead] = useState(false)
+  const [timerFinished, setTimerFinished] = useState(false)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
   const t = UI_TRANSLATIONS[language]
 
   // Clean, translated instruction text for current step
@@ -143,16 +144,28 @@ export function CookMode({
     }
   }, [])
 
-  // When step changes, update timer and auto-read if enabled
   useEffect(() => {
-    setTimerRunning(false)
-    const time = extractTimeInSeconds(recipe.instructions[currentStep] || '')
-    setTimeLeft(time)
+    const previousFocus = document.activeElement as HTMLElement | null
+    closeBtnRef.current?.focus()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        speechManager.stop()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus()
+      }
+    }
+  }, [onClose])
 
-    // Stop previous step audio
+  // Stop previous speech and auto-read the current step when enabled.
+  useEffect(() => {
     speechManager.stop()
-    setIsSpeaking(false)
-
     // If auto-read is active, read the new step aloud automatically
     if (autoRead) {
       const timer = setTimeout(() => {
@@ -169,6 +182,7 @@ export function CookMode({
         setTimeLeft((prev) => {
           if (prev && prev <= 1) {
             setTimerRunning(false)
+            setTimerFinished(true)
             audioRef.current?.play().catch(() => {})
             return 0
           }
@@ -181,9 +195,11 @@ export function CookMode({
 
   const toggleTimer = () => {
     if (timeLeft === 0) {
+      setTimerFinished(false)
       setTimeLeft(extractTimeInSeconds(recipe.instructions[currentStep]))
       setTimerRunning(true)
     } else {
+      setTimerFinished(false)
       setTimerRunning(!timerRunning)
     }
   }
@@ -196,12 +212,20 @@ export function CookMode({
 
   const handleNext = () => {
     if (currentStep < recipe.instructions.length - 1) {
+      setTimerRunning(false)
+      setTimerFinished(false)
+      setTimeLeft(extractTimeInSeconds(recipe.instructions[currentStep + 1] || ''))
+      setIsSpeaking(false)
       setCurrentStep((c) => c + 1)
     }
   }
 
   const handlePrev = () => {
     if (currentStep > 0) {
+      setTimerRunning(false)
+      setTimerFinished(false)
+      setTimeLeft(extractTimeInSeconds(recipe.instructions[currentStep - 1] || ''))
+      setIsSpeaking(false)
       setCurrentStep((c) => c - 1)
     }
   }
@@ -214,7 +238,12 @@ export function CookMode({
   const progress = ((currentStep + 1) / recipe.instructions.length) * 100
 
   return (
-    <div className="fixed inset-0 z-[100] bg-background text-foreground flex flex-col touch-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cook-mode-title"
+      className="fixed inset-0 z-[100] bg-background text-foreground flex flex-col overscroll-contain"
+    >
       {/* Top Bar */}
       <div className="relative flex items-center justify-between p-3 md:p-4 border-b-2 border-border/60 bg-card z-10 shadow-sm">
         <div
@@ -223,7 +252,7 @@ export function CookMode({
         />
         <div className="flex-1 min-w-0 pr-3">
           <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-emerald-500 text-white border-emerald-600 shadow-xs text-[10px] font-bold">
+            <Badge className="bg-emerald-600 text-white border-emerald-700 shadow-xs text-[10px] font-bold">
               {t.step} {currentStep + 1} {t.of} {recipe.instructions.length}
             </Badge>
 
@@ -231,9 +260,10 @@ export function CookMode({
             <div className="inline-flex items-center rounded-full bg-muted p-0.5 border border-border/80">
               <button
                 type="button"
+                aria-pressed={language === 'en'}
                 onClick={() => handleLanguageToggle('en')}
                 className={cn(
-                  'px-2 py-0.5 text-[10px] font-black rounded-full transition-all flex items-center gap-1',
+                  'px-2.5 py-1 min-h-7 text-[11px] font-black rounded-full transition-all flex items-center gap-1',
                   language === 'en'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
@@ -243,9 +273,10 @@ export function CookMode({
               </button>
               <button
                 type="button"
+                aria-pressed={language === 'es'}
                 onClick={() => handleLanguageToggle('es')}
                 className={cn(
-                  'px-2 py-0.5 text-[10px] font-black rounded-full transition-all flex items-center gap-1',
+                  'px-2.5 py-1 min-h-7 text-[11px] font-black rounded-full transition-all flex items-center gap-1',
                   language === 'es'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
@@ -255,12 +286,14 @@ export function CookMode({
               </button>
             </div>
           </div>
-          <h2 className="font-black text-base md:text-xl truncate text-foreground">
+          <h2 id="cook-mode-title" className="font-black text-base md:text-xl truncate text-foreground">
             {recipe.title}
           </h2>
         </div>
 
         <button
+          ref={closeBtnRef}
+          type="button"
           onClick={handleClose}
           className="h-10 w-10 shrink-0 rounded-full bg-muted flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 border-2 border-transparent transition-all"
           aria-label={t.close}
@@ -281,7 +314,7 @@ export function CookMode({
             className={cn(
               'rounded-xl font-black gap-2 h-9 px-4 transition-all shadow-xs active:scale-95',
               isSpeaking
-                ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse motion-reduce:animate-none'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
             )}
           >
@@ -305,9 +338,10 @@ export function CookMode({
               <button
                 key={rate}
                 type="button"
+                aria-pressed={speechRate === rate}
                 onClick={() => handleRateChange(rate)}
                 className={cn(
-                  'px-2 py-1 rounded-lg font-mono font-bold transition-all text-[11px]',
+                  'px-2.5 py-1.5 min-h-7 rounded-lg font-mono font-bold transition-all text-[11px]',
                   speechRate === rate
                     ? 'bg-foreground text-background shadow-xs font-black'
                     : 'bg-muted hover:bg-muted/80 text-foreground/80'
@@ -321,11 +355,12 @@ export function CookMode({
           {/* Hands-Free Auto-Read Toggle */}
           <button
             type="button"
-            onClick={() => setAutoRead(!autoRead)}
+            aria-pressed={autoRead}
+            onClick={() => { stopSpeaking(); setAutoRead(!autoRead) }}
             className={cn(
-              'px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1.5',
+              'px-2.5 py-1.5 min-h-8 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1.5',
               autoRead
-                ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500 font-extrabold'
+                ? 'bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500 font-extrabold'
                 : 'bg-muted/60 text-muted-foreground border-transparent hover:text-foreground'
             )}
             title="Automatically reads new steps aloud when navigating"
@@ -335,7 +370,7 @@ export function CookMode({
             <span
               className={cn(
                 'inline-block w-2 h-2 rounded-full',
-                autoRead ? 'bg-teal-500 animate-ping' : 'bg-muted-foreground/40'
+                autoRead ? 'bg-teal-500 animate-ping motion-reduce:animate-none' : 'bg-muted-foreground/40'
               )}
             />
           </button>
@@ -343,16 +378,21 @@ export function CookMode({
 
         {/* Big Instruction Text */}
         <div className="max-w-3xl mx-auto w-full my-auto text-center py-4">
-          <p className="text-2xl sm:text-4xl md:text-5xl font-extrabold leading-snug sm:leading-tight text-foreground animate-in fade-in slide-in-from-bottom-3 duration-300">
+          <p className="text-2xl sm:text-4xl md:text-5xl font-extrabold leading-snug sm:leading-tight text-foreground animate-in fade-in slide-in-from-bottom-3 duration-300 motion-reduce:animate-none">
             {displayedInstruction}
           </p>
 
           {/* Timer UI (if time detected in step) */}
           {timeLeft !== null && (
-            <div className="mt-6 flex flex-col items-center animate-in zoom-in-95 fade-in duration-300">
-              <div className="text-4xl sm:text-5xl font-black tabular-nums tracking-tighter text-emerald-600 bg-emerald-500/10 px-6 py-3 rounded-3xl border-2 border-emerald-500/20 shadow-inner">
+            <div className="mt-6 flex flex-col items-center animate-in zoom-in-95 fade-in duration-300 motion-reduce:animate-none">
+              <div className="text-4xl sm:text-5xl font-black tabular-nums tracking-tighter text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-6 py-3 rounded-3xl border-2 border-emerald-500/20 shadow-inner">
                 {formatTime(timeLeft)}
               </div>
+              {timerFinished && (
+                <p role="status" aria-live="polite" className="mt-2 text-sm font-black text-rose-600 dark:text-rose-400">
+                  {language === 'es' ? '¡Tiempo terminado!' : "Time's up!"}
+                </p>
+              )}
               <Button
                 onClick={toggleTimer}
                 size="lg"
@@ -386,7 +426,9 @@ export function CookMode({
         )}
       >
         <button
-          className="absolute -top-11 left-1/2 -translate-x-1/2 bg-card border-x-2 border-t-2 border-border/80 px-4 py-1.5 rounded-t-xl flex items-center gap-2 shadow-sm font-bold text-xs sm:text-sm text-emerald-600 hover:bg-emerald-500/10 transition-colors"
+          type="button"
+          aria-expanded={showIngredients}
+          className="absolute -top-11 left-1/2 -translate-x-1/2 bg-card border-x-2 border-t-2 border-border/80 px-4 py-2 rounded-t-xl flex items-center gap-2 shadow-sm font-bold text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
           onClick={() => setShowIngredients(!showIngredients)}
         >
           <List className="h-4 w-4" />

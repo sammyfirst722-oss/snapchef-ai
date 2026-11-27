@@ -66,7 +66,7 @@ export default function RecipesPage() {
             Delicious Meals From Ingredients You Already Have
           </h1>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed">
-            Search our curated library of 15-minute meals, comfort classics, and healthy dinners. Don't want to browse? Use our AI camera to scan your fridge directly.
+            Search our curated library of 15-minute meals, comfort classics, and healthy dinners. Don&apos;t want to browse? Use our AI camera to scan your fridge directly.
           </p>
         </div>
 

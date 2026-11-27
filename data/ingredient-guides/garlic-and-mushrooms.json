@@ -1,0 +1,21 @@
+{
+  "pair": "garlic-and-mushrooms",
+  "title": "Why Garlic and Mushrooms Works So Well Together",
+  "flavorProfile": "Garlic brings a sharp, pungent heat that mellows into sweet caramelized notes when cooked, while mushrooms contribute earthy, umami‑rich depth and a subtle nutty sweetness. The combination balances the pungency of allicin with the glutamates in mushrooms, creating a harmonious sweet‑savory‑umami profile that feels both robust and rounded.",
+  "nutritionalSynergy": "Both ingredients are low‑calorie powerhouses. Garlic supplies sulfur‑containing compounds such as allicin that boost antioxidant activity, while mushrooms are rich in B‑vitamins, selenium, and ergothioneine. When eaten together, the sulfur compounds enhance the absorption of the mushrooms’ mineral selenium, and the fiber in mushrooms slows the release of garlic’s bioactive compounds, extending their anti‑inflammatory benefits. The pairing also supports cardiovascular health, immune function, and gut microbiome diversity.",
+  "prepTechniques": [
+    "Slice mushrooms uniformly (½‑inch) and mince garlic just before cooking to preserve allicin; sauté mushrooms first in butter or oil until they release their moisture and develop a golden crust, then add garlic in the last 30‑seconds to prevent bitterness.",
+    "Control heat: start medium‑high to brown mushrooms, then reduce to medium‑low when adding garlic; this prevents the garlic from burning and ensures a fragrant, mellow flavor.",
+    "Finish with a splash of acid (lemon juice or sherry vinegar) and a sprinkle of fresh herbs (parsley or thyme) just before plating to brighten the earthy base and add visual contrast."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Garlic and Mushrooms?",
+      "a": "Cool to room temperature within two hours, then transfer to an airtight container; refrigerate for up to 4 days or freeze on a parchment‑lined tray and store in a zip‑top bag for up to 3 months."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Garlic can be swapped with shallots or roasted garlic for a milder profile; mushrooms can be replaced by shiitake, cremini, or even caramelized onions for similar umami, though texture and flavor intensity will vary."
+    }
+  ]
+}

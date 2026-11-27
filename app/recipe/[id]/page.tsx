@@ -96,7 +96,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             href="/recipes"
-            className="flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-emerald-600 transition-colors"
+            className="inline-flex items-center gap-2 min-h-9 py-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:text-emerald-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             All Recipes
@@ -167,7 +167,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
             Have Different Ingredients In Your Fridge?
           </h2>
           <p className="max-w-xl mx-auto text-emerald-100 text-sm sm:text-base leading-relaxed">
-            Don't run to the grocery store. Snap a photo of your fridge or pantry with SnapChef AI, and our vision engine will create a custom recipe using only what you have on hand.
+            Don&apos;t run to the grocery store. Snap a photo of your fridge or pantry with SnapChef AI, and our vision engine will create a custom recipe using only what you have on hand.
           </p>
           <div className="pt-2">
             <Link

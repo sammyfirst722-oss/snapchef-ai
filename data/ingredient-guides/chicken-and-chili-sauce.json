@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-chili-sauce",
+  "title": "Why Chicken and Chili-sauce Works So Well Together",
+  "flavorProfile": "The mild, slightly sweet flesh of chicken provides a neutral canvas that lets the bright heat, smoky depth, and subtle fruitiness of chili sauce shine. The sauce’s capsaicin‑driven spiciness stimulates salivation, enhancing the perception of the chicken’s natural umami and its tender, buttery mouthfeel. A touch of acidity from fermented chilies balances the fat in the meat, while a hint of sugar in the sauce rounds out the flavor, creating a harmonious sweet‑savory‑spicy equilibrium.",
+  "nutritionalSynergy": "Chicken supplies high‑quality protein, B‑vitamins (especially niacin and B6), and selenium, while chili sauce contributes vitamin C, carotenoids, and capsaicin. Vitamin C boosts iron absorption from the chicken’s heme iron, and capsaicin has been shown to increase metabolic rate and improve cardiovascular health. Together they deliver a protein‑rich, antioxidant‑dense meal that supports muscle repair, immune function, and thermogenic calorie burn.",
+  "prepTechniques": [
+    "Pat the chicken dry and season lightly before searing; this creates a Maillard crust that locks in juices and adds nutty depth to the sauce’s smoky notes.",
+    "Add the chili sauce toward the end of cooking or deglaze with a splash of broth; this prevents capsaicin from breaking down, preserving heat while allowing the sauce to meld without becoming bitter.",
+    "Finish with a drizzle of fresh lime juice and a sprinkle of chopped cilantro; the acidity lifts the sauce’s brightness and the herb adds a fragrant green contrast for plating appeal."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Chili-sauce?",
+      "a": "Cool the dish to room temperature within two hours, then transfer to an airtight container. Refrigerate for up to 3 days or freeze for up to 2 months. Reheat gently on the stovetop over low heat, adding a splash of broth if the sauce thickens."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken thighs for boneless turkey breast or firm tofu for a plant‑based version; maintain the same cooking time to keep texture. For the sauce, replace traditional chili paste with chipotle adobo, sriracha, or a roasted red‑pepper puree to adjust heat and smoky flavor while preserving the sweet‑acid balance."
+    }
+  ]
+}

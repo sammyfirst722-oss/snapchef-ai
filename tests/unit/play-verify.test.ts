@@ -20,7 +20,7 @@ beforeAll(() => {
 
 function fakeFetch(body: object, opts: { status?: number; ackOk?: boolean } = {}) {
   calls = []
-  return (async (url: any, init?: any) => {
+  return (async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url)
     calls.push({ url: u, method: init?.method || 'GET' })
     if (u === 'https://oauth.test/token') return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }), { status: 200 })

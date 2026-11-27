@@ -1,6 +1,7 @@
-const fs = require('fs')
-const path = require('path')
-const sharp = require('sharp')
+async function main() {
+const fs = await import('node:fs')
+const path = await import('node:path')
+const { default: sharp } = await import('sharp')
 
 const publicDir = path.join(__dirname, '..', 'public')
 const iconsDir = path.join(publicDir, 'icons')
@@ -211,7 +212,10 @@ async function run() {
   console.log('All graphic assets generated successfully!')
 }
 
-run().catch((err) => {
+await run()
+}
+
+main().catch((err) => {
   console.error(err)
   process.exit(1)
 })

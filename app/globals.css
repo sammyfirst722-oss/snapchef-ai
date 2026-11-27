@@ -49,6 +49,14 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 :root {
   --background: oklch(0.99 0.005 260);
   --foreground: oklch(0.15 0.02 260);
@@ -129,8 +137,6 @@
     @apply bg-background text-foreground;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    -webkit-user-select: none;
   }
   html {
     @apply font-sans;

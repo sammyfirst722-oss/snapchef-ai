@@ -55,15 +55,17 @@ export function RecipeScaler({ baseServings, ingredients, instructions, recipeTi
           <Users className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <span className="font-semibold text-gray-900 dark:text-white">Serving Size:</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {[1, 2, 4, 6, 8].map((s) => (
             <button
               key={s}
+              type="button"
+              aria-pressed={servings === s}
               onClick={() => setServings(s)}
-              className={`px-3 py-1.5 rounded-xl font-bold text-sm transition-all ${
+              className={`px-3 py-1.5 min-h-9 rounded-xl font-bold text-sm transition-all ${
                 servings === s
                   ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-emerald-500/10'
+                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-emerald-500/10'
               }`}
             >
               {s} {s === 1 ? 'person' : 'people'}
@@ -130,27 +132,29 @@ export function RecipeScaler({ baseServings, ingredients, instructions, recipeTi
         <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Step-by-Step Instructions</h2>
         <div className="space-y-3">
           {instructions.map((step, idx) => {
-            const isDone = completedSteps[idx]
+            const isDone = !!completedSteps[idx]
             return (
-              <div
+              <button
                 key={idx}
+                type="button"
+                aria-pressed={isDone}
                 onClick={() => toggleStep(idx)}
-                className={`flex items-start gap-4 p-4 rounded-2xl cursor-pointer transition-all border ${
+                className={`w-full text-left flex items-start gap-4 p-4 rounded-2xl cursor-pointer transition-all border ${
                   isDone
-                    ? 'bg-emerald-500/5 border-emerald-500/20 text-gray-400 dark:text-gray-500 line-through'
+                    ? 'bg-emerald-500/5 border-emerald-500/20 text-gray-500 dark:text-gray-400 line-through'
                     : 'bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700 hover:border-emerald-500/30 shadow-sm'
                 }`}
               >
-                <button type="button" className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400">
+                <span className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true">
                   {isDone ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5 text-gray-400" />}
-                </button>
-                <div className="flex-1 text-sm sm:text-base leading-relaxed">
+                </span>
+                <span className="flex-1 text-sm sm:text-base leading-relaxed">
                   <span className="font-bold mr-2 text-emerald-700 dark:text-emerald-400">
                     Step {idx + 1}:
                   </span>
                   {step}
-                </div>
-              </div>
+                </span>
+              </button>
             )
           })}
         </div>

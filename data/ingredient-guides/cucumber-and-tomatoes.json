@@ -1,0 +1,21 @@
+{
+  "pair": "cucumber-and-tomatoes",
+  "title": "Why Cucumber and Tomatoes Works So Well Together",
+  "flavorProfile": "Cucumbers bring a crisp, watery freshness and mild vegetal sweetness that tempers the bright acidity and subtle fruitiness of ripe tomatoes. The combination creates a balanced sweet‑savory spectrum: the cucumber’s cool, slightly bitter notes offset the tomato’s natural umami and tang, while a pinch of salt or acid amplifies both ingredients without overwhelming the palate.",
+  "nutritionalSynergy": "Both vegetables are low‑calorie powerhouses rich in water, vitamin C, and antioxidants. Tomatoes supply lycopene, a fat‑soluble carotenoid whose absorption spikes when paired with the cucumber’s potassium‑rich, hydrating matrix, which supports vascular health. The cucumber’s silica and magnesium aid in the bio‑availability of tomato’s vitamin K and beta‑carotene, while the combined fiber promotes gut microbiome diversity, enhancing overall nutrient uptake.",
+  "prepTechniques": [
+    "Slice cucumbers on a bias and pat dry to remove excess moisture before tossing with diced tomatoes for a crisp‑fresh bite.",
+    "If grilling, sear tomatoes briefly over high heat to develop caramelized sugars, then add raw cucumber ribbons at the end to preserve crunch and prevent wilting.",
+    "Finish the salad with a drizzle of extra‑virgin olive oil, a splash of aged balsamic, and a sprinkle of fresh herbs; serve on a chilled plate for contrast and visual appeal."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Cucumber and Tomatoes?",
+      "a": "Transfer the mixture to an airtight container, place a paper towel on top to absorb excess liquid, and refrigerate for up to 2 days. For longer storage, keep tomatoes and cucumbers separate and combine just before serving."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap cucumbers for jicama or zucchini for a similar crunch, and replace tomatoes with roasted red peppers or heirloom cherry tomatoes for a sweeter, less acidic profile."
+    }
+  ]
+}

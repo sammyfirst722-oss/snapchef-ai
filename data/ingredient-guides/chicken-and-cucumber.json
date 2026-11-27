@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-cucumber",
+  "title": "Why Chicken and Cucumber Works So Well Together",
+  "flavorProfile": "The mild, watery crunch of cucumber balances the rich, savory depth of chicken. Cucumber’s subtle vegetal sweetness and slight acidity cut through chicken’s fat, while its coolness amplifies the umami from the meat’s protein and any added aromatics, creating a harmonious sweet‑savory‑acidic equilibrium.",
+  "nutritionalSynergy": "Chicken supplies high‑quality complete protein, B‑vitamins, zinc, and selenium, while cucumber contributes hydration, potassium, magnesium, and antioxidants like cucurbitacin. The protein in chicken enhances the absorption of fat‑soluble vitamins present in any oil‑based dressings, and the potassium from cucumber helps counterbalance sodium from seasonings, supporting electrolyte balance and cardiovascular health.",
+  "prepTechniques": [
+    "Slice cucumbers thinly and toss in a light salt brine for 10‑15 minutes to draw out excess moisture, then pat dry—this preserves crunch and prevents a soggy sauce.",
+    "Sear chicken pieces skin‑side down over medium‑high heat to render fat and develop Maillard browning, then finish cooking with a splash of citrus or rice‑vinegar to brighten the dish and keep the cucumber’s freshness intact.",
+    "Finish with a drizzle of herb‑infused oil, a sprinkle of toasted sesame seeds, and a garnish of micro‑greens; this adds aroma, texture contrast, and visual appeal for plating."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Cucumber?",
+      "a": "Cool the dish to room temperature within two hours, then transfer to an airtight container. Refrigerate for up to 3 days; for longer storage, separate the chicken and cucumber, freeze the chicken in a zip‑lock bag (up to 2 months) and keep cucumber in the fridge, adding fresh slices when reheating."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken for turkey breast, tofu, or tempeh for a plant‑based version; replace cucumber with jicama, zucchini, or thinly sliced green apple to retain crunch and mild acidity, adjusting seasoning accordingly."
+    }
+  ]
+}

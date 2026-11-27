@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -12,15 +12,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
   Zap,
-  Check,
   Sparkles,
   Camera,
   ChefHat,
   Flame,
   ShieldCheck,
-  Star,
-  Lock,
-  Mail,
   Smartphone,
 } from 'lucide-react'
 import { isUserPro, setUserPro, getUserEmail } from '@/lib/fridge-store'
@@ -34,27 +30,23 @@ interface ProUpgradeModalProps {
 }
 
 export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
-  const [selectedPlan, setSelectedPlan] = useState<'lifetime' | 'monthly'>('lifetime')
+  const [selectedPlan, setSelectedPlan] = useState<'lifetime' | 'monthly' | null>(null)
   const [loading, setLoading] = useState(false)
-  const [hasPlayBilling, setHasPlayBilling] = useState(false)
+  const [hasPlayBilling] = useState(() => isPlayBillingAvailable())
   const isPro = isUserPro()
   const userEmail = getUserEmail()
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setHasPlayBilling(isPlayBillingAvailable())
-    }
-  }, [open])
-
   const handleUpgrade = async () => {
+    if (!selectedPlan || (isPlayBillingAvailable() && selectedPlan !== 'lifetime')) return
     setLoading(true)
 
     try {
       // 1. Google Play In-App Billing if inside Android TWA / Play Store app
       if (isPlayBillingAvailable()) {
-        const sku = selectedPlan === 'monthly' ? 'snapchef_pro_monthly' : 'snapchef_pro_lifetime'
-        const price = selectedPlan === 'monthly' ? '4.99' : '19.99'
-        const label = selectedPlan === 'monthly' ? 'SnapChef Pro Monthly' : 'SnapChef Pro Lifetime Access'
+        // monthly is hidden in the Play app (no Play subscription exists yet)
+        const sku = 'snapchef_pro_lifetime'
+        const price = '19.99'
+        const label = 'SnapChef Pro Lifetime Access'
 
         const result = await purchaseWithPlayBilling(sku, price, label)
         if (result.success) {
@@ -88,7 +80,7 @@ export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
       toast.error('Checkout is temporarily unavailable', {
         description: data.error || 'Please try again in a few moments.',
       })
-    } catch (err: any) {
+    } catch (err) {
       console.error('Checkout error:', err)
       toast.error('Unable to start checkout', {
         description: 'Please check your connection and try again.',
@@ -100,7 +92,7 @@ export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 border-2 border-amber-500/60 rounded-3xl bg-gradient-to-b from-amber-500/10 via-background to-background max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-md p-6 border-2 border-amber-500/60 rounded-3xl bg-background max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-center space-y-2">
           <div className="mx-auto h-14 w-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-lg border-2 border-amber-400">
             <Zap className="h-7 w-7 fill-white" />
@@ -175,10 +167,11 @@ export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
         ) : (
           <>
             {/* Pricing Options */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className={cn('grid gap-2 pt-1', hasPlayBilling ? 'grid-cols-1' : 'grid-cols-2')}>
               <button
                 type="button"
                 onClick={() => setSelectedPlan('lifetime')}
+                aria-pressed={selectedPlan === 'lifetime'}
                 className={cn(
                   'p-3 rounded-2xl border-2 text-center transition-all relative select-none shadow-2xs',
                   selectedPlan === 'lifetime'
@@ -192,22 +185,28 @@ export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
                 <span className="text-xs font-bold text-muted-foreground block">Lifetime Pass</span>
                 <span className="text-lg font-black text-foreground">$19.99</span>
                 <span className="text-[10px] text-muted-foreground block">Pay once, own forever</span>
+                {selectedPlan === 'lifetime' && <span className="block text-xs font-bold">Selected</span>}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedPlan('monthly')}
-                className={cn(
-                  'p-3 rounded-2xl border-2 text-center transition-all relative select-none shadow-2xs',
-                  selectedPlan === 'monthly'
-                    ? 'bg-amber-500/15 border-amber-500 shadow-amber-500/20'
-                    : 'border-border/80 hover:border-amber-400 bg-card'
-                )}
-              >
-                <span className="text-xs font-bold text-muted-foreground block">Monthly</span>
-                <span className="text-lg font-black text-foreground">$4.99<span className="text-xs font-normal">/mo</span></span>
-                <span className="text-[10px] text-muted-foreground block">Cancel anytime</span>
-              </button>
+              {/* Monthly is hidden inside the Play app until a real Play subscription exists (monthly is a DRAFT one-time product there). */}
+              {!hasPlayBilling && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan('monthly')}
+                  aria-pressed={selectedPlan === 'monthly'}
+                  className={cn(
+                    'p-3 rounded-2xl border-2 text-center transition-all relative select-none shadow-2xs',
+                    selectedPlan === 'monthly'
+                      ? 'bg-amber-500/15 border-amber-500 shadow-amber-500/20'
+                      : 'border-border/80 hover:border-amber-400 bg-card'
+                  )}
+                >
+                  <span className="text-xs font-bold text-muted-foreground block">Monthly</span>
+                  <span className="text-lg font-black text-foreground">$4.99<span className="text-xs font-normal">/mo</span></span>
+                  <span className="text-[10px] text-muted-foreground block">Cancel anytime</span>
+                  {selectedPlan === 'monthly' && <span className="block text-xs font-bold">Selected</span>}
+                </button>
+              )}
             </div>
 
             {/* Action Button */}
@@ -216,10 +215,12 @@ export function ProUpgradeModal({ open, onOpenChange }: ProUpgradeModalProps) {
                 type="button"
                 size="lg"
                 onClick={handleUpgrade}
-                disabled={loading}
+                disabled={loading || !selectedPlan || (hasPlayBilling && selectedPlan !== 'lifetime')}
                 className="w-full gap-2 font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-lg text-sm h-11 rounded-2xl active:scale-98"
               >
-                {hasPlayBilling ? (
+                {!selectedPlan ? (
+                  <span>Choose a plan to continue</span>
+                ) : hasPlayBilling ? (
                   <>
                     <Smartphone className="h-4 w-4" />
                     <span>{`1-Tap Buy with Google Play • ${selectedPlan === 'lifetime' ? '$19.99' : '$4.99/mo'}`}</span>

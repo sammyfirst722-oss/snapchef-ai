@@ -59,7 +59,7 @@ export function getOpenRouterApiKey(): string | null {
 /**
  * Robust JSON extractor that strips markdown fences and extracts object/array structures
  */
-export function extractJsonFromText<T = any>(rawText: string | null | undefined): T | null {
+export function extractJsonFromText<T = unknown>(rawText: string | null | undefined): T | null {
   if (!rawText || typeof rawText !== 'string') return null
 
   // Strip markdown code fences
@@ -164,11 +164,11 @@ export async function callOpenRouterChat({
       content: content.trim(),
       modelUsed: data?.model || model,
     }
-  } catch (err: any) {
-    if (err?.name === 'AbortError') {
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
       console.warn(`OpenRouter request timed out after ${DEFAULT_TIMEOUT_MS}ms for model ${model}`)
     } else {
-      console.warn(`OpenRouter request error for model ${model}:`, err?.message || err)
+      console.warn(`OpenRouter request error for model ${model}:`, err instanceof Error ? err.message : err)
     }
     return null
   } finally {

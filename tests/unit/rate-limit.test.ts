@@ -15,7 +15,7 @@ const { mockPipeline } = vi.hoisted(() => {
 
 vi.mock('@upstash/redis', () => {
   class MockRedis {
-    constructor(_config?: any) {}
+    constructor(_config?: unknown) {}
     pipeline = vi.fn(() => mockPipeline)
     static fromEnv = vi.fn(() => {
       throw new Error('Upstash Redis not configured in environment')

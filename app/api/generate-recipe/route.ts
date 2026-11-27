@@ -33,10 +33,11 @@ interface RecipePayload {
   chefTip?: string
 }
 
-function isValidRecipe(recipe: any): recipe is RecipePayload {
+function isValidRecipe(recipe: unknown): recipe is RecipePayload {
   return (
-    recipe &&
+    recipe !== null &&
     typeof recipe === 'object' &&
+    'title' in recipe && 'ingredients' in recipe && 'instructions' in recipe &&
     typeof recipe.title === 'string' &&
     recipe.title.trim().length > 0 &&
     Array.isArray(recipe.ingredients) &&
@@ -153,9 +154,9 @@ Do not include any conversational text or markdown code fences outside the JSON.
 
       const parseRecipes = (rawText: string | null | undefined): RecipePayload[] => {
         if (!rawText) return []
-        const parsed = extractJsonFromText<any>(rawText)
+        const parsed = extractJsonFromText(rawText)
         if (!parsed) return []
-        if (Array.isArray(parsed.recipes)) {
+        if (typeof parsed === 'object' && 'recipes' in parsed && Array.isArray(parsed.recipes)) {
           return parsed.recipes.filter(isValidRecipe)
         }
         if (isValidRecipe(parsed)) {
@@ -292,10 +293,10 @@ Do not include any conversational text or markdown code fences outside the JSON.
       { recipe: fallbackRecipes[0], recipes: fallbackRecipes, source: 'curated-generator' },
       { headers: rateLimitHeaders }
     )
-  } catch (err: any) {
+  } catch (err) {
     console.error('Generate recipe error:', err)
     return NextResponse.json(
-      { error: err.message || 'Failed to generate recipe' },
+      { error: err instanceof Error && err.message ? err.message : 'Failed to generate recipe' },
       { status: 500 }
     )
   }

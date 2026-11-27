@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { Search, Clock, ChefHat, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -35,11 +35,6 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
     })
     return ['All', ...Array.from(set)]
   }, [initialRecipes])
-
-  // Reset to first page whenever search query or category filter changes
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [search, selectedCategory])
 
   const filteredRecipes = useMemo(() => {
     return initialRecipes.filter((r) => {
@@ -76,8 +71,9 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
+            aria-label="Search recipes"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setCurrentPage(1) }}
             placeholder="Search by ingredient (chicken, eggs, spinach) or meal name..."
             className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
           />
@@ -88,7 +84,8 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
           {categories.map((cat) => (
             <button
               key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => { setSelectedCategory(cat); setCurrentPage(1) }}
+              aria-pressed={selectedCategory === cat}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 selectedCategory === cat
                   ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
@@ -216,6 +213,7 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
             onClick={() => {
               setSearch('')
               setSelectedCategory('All')
+              setCurrentPage(1)
             }}
             className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold hover:bg-gray-200 transition-colors"
           >

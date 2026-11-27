@@ -28,10 +28,11 @@ export function MobileNav({
         <button
           type="button"
           onClick={() => { haptic('light'); onTabChange?.('fridge'); }}
+          aria-current={activeTab === 'fridge' ? 'page' : undefined}
           className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all active:scale-90',
+            'flex flex-col items-center justify-center min-h-11 min-w-11 py-1.5 px-3 rounded-xl transition-all active:scale-90',
             activeTab === 'fridge'
-              ? 'text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
+              ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
@@ -43,10 +44,11 @@ export function MobileNav({
         <button
           type="button"
           onClick={() => { haptic('light'); onTabChange?.('recipes'); }}
+          aria-current={activeTab === 'recipes' ? 'page' : undefined}
           className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all active:scale-90',
+            'flex flex-col items-center justify-center min-h-11 min-w-11 py-1.5 px-3 rounded-xl transition-all active:scale-90',
             activeTab === 'recipes'
-              ? 'text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
+              ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
@@ -58,6 +60,7 @@ export function MobileNav({
         <button
           type="button"
           onClick={() => { haptic('heavy'); onScanClick(); }}
+          aria-current={activeTab === 'scan' ? 'page' : undefined}
           className="flex flex-col items-center justify-center -mt-5 group select-none"
           aria-label="Scan Fridge"
         >
@@ -69,7 +72,7 @@ export function MobileNav({
           </div>
           <span className={cn(
             "text-[10px] font-black mt-1",
-            activeTab === 'scan' ? 'text-emerald-500 font-black underline' : 'text-emerald-600 dark:text-emerald-400'
+            activeTab === 'scan' ? 'text-emerald-700 dark:text-emerald-400 font-black underline' : 'text-emerald-700 dark:text-emerald-400'
           )}>Scan</span>
         </button>
 
@@ -77,10 +80,11 @@ export function MobileNav({
         <button
           type="button"
           onClick={() => { haptic('light'); onTabChange?.('saved'); }}
+          aria-current={activeTab === 'saved' ? 'page' : undefined}
           className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all active:scale-90 relative',
+            'flex flex-col items-center justify-center min-h-11 min-w-11 py-1.5 px-3 rounded-xl transition-all active:scale-90 relative',
             activeTab === 'saved'
-              ? 'text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
+              ? 'text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-500/10'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
@@ -97,9 +101,9 @@ export function MobileNav({
         <button
           type="button"
           onClick={() => { haptic('medium'); onOpenProModal(); }}
-          className="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all active:scale-90 text-amber-500 hover:text-amber-600"
+          className="flex flex-col items-center justify-center min-h-11 min-w-11 py-1.5 px-3 rounded-xl transition-all active:scale-90 text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300"
         >
-          <Zap className="h-5 w-5 mb-0.5 fill-amber-500" />
+          <Zap className="h-5 w-5 mb-0.5 fill-amber-600 dark:fill-amber-400" />
           <span className="text-[10px] font-black leading-tight">Pro</span>
         </button>
       </div>

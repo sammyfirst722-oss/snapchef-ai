@@ -47,8 +47,8 @@ function getIngredientGuide(slug: string): IngredientGuide | null {
         title: data.title || '',
         flavorProfile: data.flavorProfile || '',
         nutritionalSynergy: data.nutritionalSynergy || '',
-        prepTechniques: Array.isArray(data.prepTechniques) ? data.prepTechniques.filter((t: any) => typeof t === 'string') : [],
-        faq: Array.isArray(data.faq) ? data.faq.filter((item: any) => item && typeof item.q === 'string' && typeof item.a === 'string') : []
+        prepTechniques: Array.isArray(data.prepTechniques) ? data.prepTechniques.filter((t: unknown): t is string => typeof t === 'string') : [],
+        faq: Array.isArray(data.faq) ? data.faq.filter((item: unknown): item is { q: string; a: string } => typeof item === 'object' && item !== null && 'q' in item && 'a' in item && typeof item.q === 'string' && typeof item.a === 'string') : []
       }
     }
   } catch {
@@ -121,7 +121,7 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
   const amazonUrl = `https://www.amazon.com/s?k=${encodeURIComponent(`${pair.nameA} ${pair.nameB}`)}&i=grocery`
 
   // Schema.org CollectionPage & ItemList with Breadcrumbs
-  const graphElements: any[] = [
+  const graphElements: object[] = [
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -195,7 +195,7 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             href="/recipes"
-            className="flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-emerald-600 transition-colors"
+            className="inline-flex items-center gap-2 min-h-9 py-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:text-emerald-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             All Recipes
@@ -214,12 +214,12 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
       <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 py-10 px-4">
         <div className="max-w-5xl mx-auto space-y-4">
           {/* Breadcrumb nav */}
-          <nav className="flex items-center gap-2 text-xs font-medium text-gray-500">
-            <Link href="/" className="hover:text-emerald-600">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-400">
+            <Link href="/" className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600">
               Home
             </Link>
             <span>/</span>
-            <Link href="/recipes" className="hover:text-emerald-600">
+            <Link href="/recipes" className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600">
               Recipes
             </Link>
             <span>/</span>

@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-hot-sauce",
+  "title": "Why Chicken and Hot-sauce Works So Well Together",
+  "flavorProfile": "The succulent, protein‑rich chicken provides a mellow, fatty canvas that balances the bright acidity, vinegary tang, and capsaicin heat of hot‑sauce. Sweet notes from added sugars or fruit‑based sauces contrast the savory umami of chicken skin, while the sauce’s acidity cuts through the richness, creating a harmonious sweet‑savory‑spicy equilibrium.",
+  "nutritionalSynergy": "Chicken supplies high‑quality lean protein, B‑vitamins, selenium, and phosphorus. Capsaicin in hot‑sauce stimulates metabolism, enhances fat oxidation, and may improve cardiovascular health. The vinegar or citrus base increases iron absorption from chicken, while the vitamin C in many hot‑sauces boosts antioxidant capacity, making the duo a nutrient‑dense, metabolism‑friendly pairing.",
+  "prepTechniques": [
+    "Pat the chicken dry and brine briefly to lock in moisture; sear skin‑side first for a crisp, Maillard‑rich crust before deglazing with a splash of hot‑sauce for layered flavor.",
+    "Add hot‑sauce in stages: start with a thin glaze during cooking to build heat gradually, then finish with a fresh drizzle after plating to preserve bright, volatile aromatics and control spiciness.",
+    "Finish with a garnish of chopped cilantro, toasted sesame seeds, or a drizzle of cooling yogurt‑based sauce to contrast heat, add visual appeal, and create a balanced mouthfeel."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Hot-sauce?",
+      "a": "Cool the dish to room temperature within two hours, then transfer to an airtight container. Refrigerate for up to 3 days or freeze for up to 2 months. Reheat gently on low heat or in a microwave, adding a splash of broth or water to revive moisture."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken with turkey breast, pork tenderloin, or firm tofu for a plant‑based twist. Replace hot‑sauce with sriracha, gochujang, harissa, or a homemade chili‑vinegar blend, adjusting the amount to match desired heat and flavor profile."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { RECIPES_DATA, Recipe, INGREDIENT_CATEGORY_COLORS } from '@/lib/recipes-data'
 import { THREE_INGREDIENT_RECIPES } from '@/lib/three-ingredient-recipes'
 
@@ -18,8 +18,6 @@ import {
   addFridgeItems,
   isUserPro,
   setUserPro,
-  setUserEmail,
-  getUserEmail,
 } from '@/lib/fridge-store'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -33,10 +31,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
+  BookOpen,
   Camera,
   ChefHat,
   Search,
-  Sparkles,
   Clock,
   Users,
   Flame,
@@ -50,17 +48,16 @@ import {
   Moon,
   Sun,
   UtensilsCrossed,
-  SlidersHorizontal,
   Volume2,
   VolumeX,
   ArrowRight,
+  Refrigerator,
 } from 'lucide-react'
 import { CameraScanner } from '@/components/camera-scanner'
 import { AiLeftoverGenerator } from '@/components/ai-leftover-generator'
 import { ProUpgradeModal } from '@/components/pro-upgrade-modal'
 import { MobileNav } from '@/components/mobile-nav'
 import { GroceryAffiliate } from '@/components/grocery-affiliate'
-import { NewsletterForm } from '@/components/newsletter-form'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -69,10 +66,20 @@ import { CookMode } from '@/components/cook-mode'
 import { speechManager, SPEECH_RATES, SpeechRate } from '@/lib/speech-utils'
 import {
   Language,
-  UI_TRANSLATIONS,
   translateIngredientName,
   translateInstructionStep,
 } from '@/lib/translations/spanish'
+
+const storeEvents = ['storage', 'snapchef_fridge_changed', 'pb_recipe_favorites_changed', 'pb_recipe_likes_changed', 'snapchef_pro_changed']
+const subscribeStores = (callback: () => void) => {
+  storeEvents.forEach((event) => window.addEventListener(event, callback))
+  return () => storeEvents.forEach((event) => window.removeEventListener(event, callback))
+}
+const readStores = () => JSON.stringify([getFridgeItems(), getFavoriteRecipeIds(), getLikedRecipeIds(), isUserPro()])
+const readServerStores = () => '[[],[],[],false]'
+const subscribeMount = () => () => {}
+const readMounted = () => true
+const readServerMounted = () => false
 
 const QUICK_STAPLES = [
   { name: 'Eggs', key: 'egg', icon: '🥚' },
@@ -107,18 +114,20 @@ const MEAL_CATEGORIES = [
 
 export function SnapChefClient() {
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+  const mounted = useSyncExternalStore(subscribeMount, readMounted, readServerMounted)
+  const storeSnapshot = useSyncExternalStore(subscribeStores, readStores, readServerStores)
+  const [fridgeItems, favoriteIds, likedIds, isPro] = useMemo(
+    () => JSON.parse(storeSnapshot) as [string[], string[], string[], boolean],
+    [storeSnapshot]
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Meals')
-  const [fridgeItems, setFridgeItems] = useState<string[]>([])
+  const [visibleRecipeLimit, setVisibleRecipeLimit] = useState(24)
   const [customItemInput, setCustomItemInput] = useState('')
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null)
   const [copied, setCopied] = useState(false)
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
-  const [likedIds, setLikedIds] = useState<string[]>([])
   const [likeDeltas, setLikeDeltas] = useState<Record<string, number>>({})
   const [proModalOpen, setProModalOpen] = useState(false)
-  const [isPro, setIsPro] = useState(false)
   const [servingMultiplier, setServingMultiplier] = useState(1)
   const [isCooking, setIsCooking] = useState(false)
   const [recipeLanguage, setRecipeLanguage] = useState<Language>('en')
@@ -133,20 +142,41 @@ export function SnapChefClient() {
     setRecipeSpeakingStep(null)
   }
 
+  const runWithOptionalViewTransition = (update: () => void) => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!prefersReduced && typeof document !== 'undefined' && 'startViewTransition' in document) {
+      document.startViewTransition(update)
+    } else {
+      update()
+    }
+  }
+
+  const navigateToTab = (tab: 'scan' | 'fridge' | 'recipes' | 'saved') => {
+    runWithOptionalViewTransition(() => {
+      setActiveTab(tab)
+      setVisibleRecipeLimit(24)
+      if (tab === 'recipes' && selectedCategory === 'Favorites') {
+        setSelectedCategory('All Meals')
+      } else if (tab === 'saved') {
+        setSelectedCategory('Favorites')
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    })
+  }
+
   const handleCategoryClick = (cat: string) => {
-    const update = () => {
+    runWithOptionalViewTransition(() => {
       setSelectedCategory(cat)
+      setVisibleRecipeLimit(24)
       if (cat === 'Favorites') {
         setActiveTab('saved')
       } else {
         setActiveTab('recipes')
       }
-    }
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-      (document as any).startViewTransition(update)
-    } else {
-      update()
-    }
+    })
   }
 
   const playRecipeSteps = (startIdx = 0, lang = recipeLanguage, rate = recipeSpeechRate) => {
@@ -209,19 +239,9 @@ export function SnapChefClient() {
 
   const scannerRef = useRef<HTMLDivElement>(null)
   const recipesRef = useRef<HTMLDivElement>(null)
+  const startCookingBtnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    setMounted(true)
-    setFridgeItems(getFridgeItems())
-    setFavoriteIds(getFavoriteRecipeIds())
-    setLikedIds(getLikedRecipeIds())
-    setIsPro(isUserPro())
-
-    const handleFridgeUpdate = () => setFridgeItems(getFridgeItems())
-    const handleFavChange = () => setFavoriteIds(getFavoriteRecipeIds())
-    const handleLikeChange = () => setLikedIds(getLikedRecipeIds())
-    const handleProChange = () => setIsPro(isUserPro())
-
     // Returning from Stripe Checkout: ask the server whether Stripe says this session is really paid.
     // Nothing in the address bar (like ?upgraded=true) unlocks Pro by itself.
     try {
@@ -243,7 +263,6 @@ export function SnapChefClient() {
             .then((d) => {
               if (d && d.ok) {
                 setUserPro(true)
-                setIsPro(true)
                 toast.success('SnapChef Pro Activated! ⭐', {
                   description: 'Payment confirmed. Unlimited AI camera fridge scans unlocked.',
                 })
@@ -264,17 +283,6 @@ export function SnapChefClient() {
       console.warn('Payment param check error:', err)
     }
 
-    window.addEventListener('snapchef_fridge_changed', handleFridgeUpdate)
-    window.addEventListener('pb_recipe_favorites_changed', handleFavChange)
-    window.addEventListener('pb_recipe_likes_changed', handleLikeChange)
-    window.addEventListener('snapchef_pro_changed', handleProChange)
-
-    return () => {
-      window.removeEventListener('snapchef_fridge_changed', handleFridgeUpdate)
-      window.removeEventListener('pb_recipe_favorites_changed', handleFavChange)
-      window.removeEventListener('pb_recipe_likes_changed', handleLikeChange)
-      window.removeEventListener('snapchef_pro_changed', handleProChange)
-    }
   }, [])
 
   const handleToggleFavorite = (recipeId: string, e?: React.MouseEvent) => {
@@ -283,7 +291,6 @@ export function SnapChefClient() {
       e.stopPropagation()
     }
     const isFav = toggleFavoriteRecipe(recipeId)
-    setFavoriteIds(getFavoriteRecipeIds())
     toast(isFav ? 'Saved to favorites! ⭐' : 'Removed from favorites')
   }
 
@@ -293,7 +300,6 @@ export function SnapChefClient() {
       e.stopPropagation()
     }
     const { isLiked, delta } = toggleLikeRecipe(recipeId)
-    setLikedIds(getLikedRecipeIds())
     setLikeDeltas((prev) => ({
       ...prev,
       [recipeId]: (prev[recipeId] || 0) + delta,
@@ -381,15 +387,15 @@ export function SnapChefClient() {
       {/* APP TOP NAVIGATION HEADER                                          */}
       {/* =================================================================== */}
       <header className="sticky top-0 z-40 w-full border-b-2 border-border/80 bg-background/95 backdrop-blur-md">
-        <div className="container max-w-screen-xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="container max-w-screen-xl mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-2">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-amber-500 text-white flex items-center justify-center shadow-md border-2 border-emerald-400">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-amber-500 text-white flex items-center justify-center shadow-md border-2 border-emerald-400">
               <ChefHat className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-lg md:text-xl tracking-tight bg-gradient-to-r from-foreground via-foreground to-emerald-600 bg-clip-text">
+                <span className="font-black text-base sm:text-xl tracking-tight bg-gradient-to-r from-foreground via-foreground to-emerald-600 bg-clip-text truncate">
                   SnapChef
                 </span>
                 <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-extrabold text-[10px] px-1.5 py-0.2 border border-emerald-500/30">
@@ -402,8 +408,38 @@ export function SnapChefClient() {
             </div>
           </div>
 
+          {/* Desktop Navigation Tabs (hidden on mobile where MobileNav dock is shown) */}
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+            {[
+              { id: 'scan' as const, label: 'Scan', icon: Camera },
+              { id: 'fridge' as const, label: `Fridge (${fridgeItems.length})`, icon: Refrigerator },
+              { id: 'recipes' as const, label: 'Recipes', icon: BookOpen },
+              { id: 'saved' as const, label: `Saved (${favoriteIds.length})`, icon: Heart },
+            ].map((item) => {
+              const Icon = item.icon
+              const isCurrent = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={isCurrent ? 'page' : undefined}
+                  onClick={() => navigateToTab(item.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-xl text-xs font-bold transition-colors',
+                    isCurrent
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-foreground/80 hover:text-foreground hover:bg-muted'
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Pro Upgrade / Badge Button */}
             {isPro ? (
               <Badge className="bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 font-black border-2 border-amber-600 text-xs px-2.5 py-1 gap-1 shadow-sm">
@@ -414,10 +450,11 @@ export function SnapChefClient() {
               <Button
                 size="sm"
                 onClick={() => setProModalOpen(true)}
-                className="gap-1.5 font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs h-9 rounded-xl shadow-md border border-amber-400 active:scale-95"
+                className="gap-1 font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs h-9 px-2.5 sm:px-3 rounded-xl shadow-md border border-amber-400 active:scale-95"
               >
                 <Zap className="h-3.5 w-3.5 fill-white" />
-                <span>Upgrade Pro</span>
+                <span className="sm:hidden">Pro</span>
+                <span className="hidden sm:inline">Upgrade Pro</span>
               </Button>
             )}
 
@@ -426,8 +463,9 @@ export function SnapChefClient() {
               <Button
                 variant="outline"
                 size="icon"
-                className="h-9 w-9 border-2 border-border/80 rounded-xl"
+                className="h-9 w-9 border-2 border-border/80 rounded-xl shrink-0"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
                 title="Toggle theme"
               >
                 {theme === 'dark' ? (
@@ -451,7 +489,6 @@ export function SnapChefClient() {
             <div ref={scannerRef}>
               <CameraScanner
                 onIngredientsAdded={() => {
-                  setFridgeItems(getFridgeItems())
                   setActiveTab('recipes')
                   window.scrollTo({ top: 0, behavior: 'instant' })
                 }}
@@ -482,25 +519,15 @@ export function SnapChefClient() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <Badge className="px-4 py-2 text-sm sm:text-base font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500/40 rounded-2xl shadow-xs">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <Badge className="px-3.5 py-2 text-xs sm:text-base font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500/40 rounded-2xl shadow-xs">
                     🧊 {fridgeItems.length} {fridgeItems.length === 1 ? 'Ingredient' : 'Ingredients'}
                   </Badge>
                   <Button
-                    onClick={() => {
-                      const update = () => {
-                        setActiveTab('scan')
-                        window.scrollTo({ top: 0, behavior: 'instant' })
-                      }
-                      if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-                        (document as any).startViewTransition(update)
-                      } else {
-                        update()
-                      }
-                    }}
-                    className="h-12 px-5 text-sm sm:text-base font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl gap-2 shadow-md border-2 border-emerald-400 active:scale-95"
+                    onClick={() => navigateToTab('scan')}
+                    className="h-11 sm:h-12 px-4 sm:px-5 text-xs sm:text-base font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl gap-2 shadow-md border-2 border-emerald-400 active:scale-95"
                   >
-                    <Camera className="h-5 w-5" />
+                    <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
                     <span>Scan Camera</span>
                   </Button>
                 </div>
@@ -542,7 +569,6 @@ export function SnapChefClient() {
                       size="sm"
                       onClick={() => {
                         clearFridgeItems()
-                        setFridgeItems([])
                         toast.info('Fridge cleared')
                       }}
                       className="h-10 px-4 text-xs sm:text-sm text-slate-200 hover:text-rose-400 font-extrabold hover:bg-white/10 rounded-xl border border-white/20"
@@ -555,21 +581,11 @@ export function SnapChefClient() {
                 {/* Big Button To Cook With These Items */}
                 {fridgeItems.length > 0 && (
                   <Button
-                    onClick={() => {
-                      const update = () => {
-                        setActiveTab('recipes')
-                        window.scrollTo({ top: 0, behavior: 'instant' })
-                      }
-                      if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-                        (document as any).startViewTransition(update)
-                      } else {
-                        update()
-                      }
-                    }}
-                    className="w-full h-14 sm:h-16 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-base sm:text-lg shadow-xl shadow-emerald-950/50 flex items-center justify-center gap-3 active:scale-[0.98] transition-all border-2 border-emerald-300/60"
+                    onClick={() => navigateToTab('recipes')}
+                    className="w-full h-auto min-h-14 sm:min-h-16 py-3 px-4 whitespace-normal text-center rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-sm sm:text-lg shadow-xl shadow-emerald-950/50 flex items-center justify-center gap-2 sm:gap-3 active:scale-[0.98] transition-all border-2 border-emerald-300/60"
                   >
                     <span>🍳 Cook With These Ingredients ({processedRecipes.length} Meals Ready)</span>
-                    <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
                   </Button>
                 )}
 
@@ -588,11 +604,11 @@ export function SnapChefClient() {
                           <span>{item}</span>
                           <button
                             type="button"
+                            aria-label={`Remove ${item} from fridge`}
                             onClick={() => {
                               toggleFridgeItem(item)
-                              setFridgeItems(getFridgeItems())
                             }}
-                            className="hover:text-rose-400 hover:bg-white/20 rounded-full p-1 transition-colors"
+                            className="h-6 w-6 inline-flex items-center justify-center hover:text-rose-400 hover:bg-white/20 rounded-full transition-colors"
                           >
                             <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </button>
@@ -625,9 +641,9 @@ export function SnapChefClient() {
                         <button
                           key={st.key}
                           type="button"
+                          aria-pressed={isActive}
                           onClick={() => {
                             toggleFridgeItem(st.key)
-                            setFridgeItems(getFridgeItems())
                           }}
                           className={cn(
                             'inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all border-2 select-none active:scale-95 shadow-md',
@@ -651,6 +667,7 @@ export function SnapChefClient() {
                   {/* Custom Item Form */}
                   <form onSubmit={handleAddCustomStaple} className="flex gap-2.5 pt-3">
                     <Input
+                      aria-label="Add an ingredient"
                       placeholder="Type any other ingredient (e.g. mushrooms, soy sauce, noodles)..."
                       value={customItemInput}
                       onChange={(e) => setCustomItemInput(e.target.value)}
@@ -707,8 +724,7 @@ export function SnapChefClient() {
                     return (
                       <Card
                         key={recipe.id}
-                        onClick={() => setSelectedRecipe(recipe)}
-                        className="group border-2 border-border/80 hover:border-emerald-500/70 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden active:scale-[0.99] bg-card rounded-3xl"
+                        className="group border-2 border-border/80 hover:border-emerald-500/70 hover:shadow-xl transition-all duration-200 flex flex-col justify-between overflow-hidden bg-card rounded-3xl"
                       >
                         <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted/40">
                           <img
@@ -749,12 +765,14 @@ export function SnapChefClient() {
                             <button
                               type="button"
                               onClick={(e) => handleToggleFavorite(recipe.id, e)}
+                              aria-label={isFav ? `Remove ${recipe.title} from favorites` : `Add ${recipe.title} to favorites`}
+                              aria-pressed={isFav}
                               title={isFav ? 'Remove favorite' : 'Add to favorites'}
                               className={cn(
-                                'h-7 w-7 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-85 border shadow-sm',
+                                'h-8 w-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-85 border shadow-sm',
                                 isFav
                                   ? 'bg-amber-500 text-white border-amber-400 shadow-amber-500/40'
-                                  : 'bg-black/50 hover:bg-black/70 text-white border-white/20'
+                                  : 'bg-black/60 hover:bg-black/80 text-white border-white/25'
                               )}
                             >
                               <Star className={cn('h-3.5 w-3.5', isFav && 'fill-white')} />
@@ -763,12 +781,14 @@ export function SnapChefClient() {
                             <button
                               type="button"
                               onClick={(e) => handleToggleLike(recipe.id, e)}
+                              aria-label={isLiked ? `Unlike ${recipe.title}` : `Like ${recipe.title}`}
+                              aria-pressed={isLiked}
                               title={isLiked ? 'Unlike' : 'Like'}
                               className={cn(
-                                'h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-bold backdrop-blur-md transition-all active:scale-85 border shadow-sm tabular-nums',
+                                'h-8 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-bold backdrop-blur-md transition-all active:scale-85 border shadow-sm tabular-nums',
                                 isLiked
                                   ? 'bg-rose-500 text-white border-rose-400 shadow-rose-500/40'
-                                  : 'bg-black/50 hover:bg-black/70 text-white border-white/20'
+                                  : 'bg-black/60 hover:bg-black/80 text-white border-white/25'
                               )}
                             >
                               <Heart className={cn('h-3.5 w-3.5', isLiked && 'fill-white text-white')} />
@@ -821,6 +841,14 @@ export function SnapChefClient() {
 
         {(activeTab === 'recipes' || activeTab === 'saved') && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h1 className="text-2xl sm:text-3xl font-serif font-black tracking-tight text-foreground">
+                {activeTab === 'saved' ? 'Saved Recipes' : 'Recipes for Your Fridge'}
+              </h1>
+              <span className="text-xs font-bold text-muted-foreground">
+                {processedRecipes.length} {processedRecipes.length === 1 ? 'recipe' : 'recipes'}
+              </span>
+            </div>
             <AiLeftoverGenerator
               buttonVariant="banner"
               onCookRecipe={(recipe) => {
@@ -836,14 +864,17 @@ export function SnapChefClient() {
           <div className="relative max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
+              aria-label="Search recipes"
               placeholder="Search 1,200+ recipes by name or ingredient..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setVisibleRecipeLimit(24) }}
               className="pl-10 h-11 text-xs md:text-sm rounded-2xl border-2 border-border/80 shadow-2xs"
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
+                type="button"
+                aria-label="Clear recipe search"
+                onClick={() => { setSearchQuery(''); setVisibleRecipeLimit(24) }}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -860,6 +891,7 @@ export function SnapChefClient() {
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => handleCategoryClick(cat)}
                     className={cn(
                       'shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border-2 select-none active:scale-95 shadow-2xs',
@@ -881,6 +913,7 @@ export function SnapChefClient() {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handleCategoryClick(cat)}
                   className={cn(
                     'shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border-2 select-none active:scale-95 shadow-2xs',
@@ -902,25 +935,46 @@ export function SnapChefClient() {
             <div className="h-14 w-14 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-3">
               <UtensilsCrossed className="h-7 w-7" />
             </div>
-            <h3 className="font-extrabold text-base md:text-lg mb-1">No matching recipes found</h3>
-            <p className="text-xs text-muted-foreground max-w-sm mb-4 leading-relaxed">
-              Try adding more staples to your fridge or clearing the search filter to browse all 1,200 recipes!
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-2 font-bold"
-              onClick={() => {
-                setSearchQuery('')
-                setSelectedCategory('All Meals')
-              }}
-            >
-              Reset Filters
-            </Button>
+            {activeTab === 'saved' && !searchQuery.trim() ? (
+              <>
+                <h2 className="font-extrabold text-base md:text-lg mb-1">No saved recipes yet</h2>
+                <p className="text-xs text-muted-foreground max-w-sm mb-4 leading-relaxed">
+                  Tap the star button on any recipe card to save your favorites here.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-2 font-bold"
+                  onClick={() => navigateToTab('recipes')}
+                >
+                  Browse Recipes
+                </Button>
+              </>
+            ) : (
+              <>
+                <h2 className="font-extrabold text-base md:text-lg mb-1">No matching recipes found</h2>
+                <p className="text-xs text-muted-foreground max-w-sm mb-4 leading-relaxed">
+                  Try adding more staples to your fridge or clearing the search filter to browse all 1,200 recipes!
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-2 font-bold"
+                  onClick={() => {
+                    setSearchQuery('')
+                    setSelectedCategory('All Meals')
+                    setVisibleRecipeLimit(24)
+                  }}
+                >
+                  Reset Filters
+                </Button>
+              </>
+            )}
           </Card>
         ) : (
+          <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {processedRecipes.map((recipe) => {
+            {processedRecipes.slice(0, visibleRecipeLimit).map((recipe) => {
               const isFav = favoriteIds.includes(recipe.id)
               const isLiked = likedIds.includes(recipe.id)
               const currentLikes = recipe.likes + (likeDeltas[recipe.id] || 0)
@@ -928,8 +982,7 @@ export function SnapChefClient() {
               return (
                 <Card
                   key={recipe.id}
-                  onClick={() => setSelectedRecipe(recipe)}
-                  className="group border-2 border-border/80 hover:border-emerald-500/70 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden active:scale-[0.99] bg-card rounded-3xl"
+                  className="group border-2 border-border/80 hover:border-emerald-500/70 hover:shadow-xl transition-all duration-200 flex flex-col justify-between overflow-hidden bg-card rounded-3xl"
                 >
                   {/* Recipe Image with Overlays */}
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted/40">
@@ -975,12 +1028,14 @@ export function SnapChefClient() {
                       <button
                         type="button"
                         onClick={(e) => handleToggleFavorite(recipe.id, e)}
+                        aria-label={isFav ? `Remove ${recipe.title} from favorites` : `Add ${recipe.title} to favorites`}
+                        aria-pressed={isFav}
                         title={isFav ? 'Remove favorite' : 'Add to favorites'}
                         className={cn(
-                          'h-7 w-7 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-85 border shadow-sm',
+                          'h-8 w-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-85 border shadow-sm',
                           isFav
                             ? 'bg-amber-500 text-white border-amber-400 shadow-amber-500/40'
-                            : 'bg-black/50 hover:bg-black/70 text-white border-white/20'
+                            : 'bg-black/60 hover:bg-black/80 text-white border-white/25'
                         )}
                       >
                         <Star className={cn('h-3.5 w-3.5', isFav && 'fill-white')} />
@@ -989,12 +1044,14 @@ export function SnapChefClient() {
                       <button
                         type="button"
                         onClick={(e) => handleToggleLike(recipe.id, e)}
+                        aria-label={isLiked ? `Unlike ${recipe.title}` : `Like ${recipe.title}`}
+                        aria-pressed={isLiked}
                         title={isLiked ? 'Unlike' : 'Like'}
                         className={cn(
-                          'h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-bold backdrop-blur-md transition-all active:scale-85 border shadow-sm tabular-nums',
+                          'h-8 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-bold backdrop-blur-md transition-all active:scale-85 border shadow-sm tabular-nums',
                           isLiked
                             ? 'bg-rose-500 text-white border-rose-400 shadow-rose-500/40'
-                            : 'bg-black/50 hover:bg-black/70 text-white border-white/20'
+                            : 'bg-black/60 hover:bg-black/80 text-white border-white/25'
                         )}
                       >
                         <Heart className={cn('h-3.5 w-3.5', isLiked && 'fill-white text-white')} />
@@ -1055,26 +1112,42 @@ export function SnapChefClient() {
                     </div>
                   </CardContent>
 
-                  <CardFooter className="p-3.5 pt-2 border-t-2 border-border/50 flex items-center justify-between text-xs text-muted-foreground bg-muted/10">
+                  <CardFooter className="p-3.5 pt-2 border-t-2 border-border/50 flex items-center justify-between gap-2 text-xs text-muted-foreground bg-muted/10">
                     <span className="text-[11px] font-medium">
                       Difficulty: <strong className="text-foreground">{recipe.difficulty}</strong>
                     </span>
-                    <span className="font-bold text-emerald-600 text-[11px] group-hover:translate-x-0.5 transition-transform">
-                      View Recipe →
-                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-9 px-3.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs text-xs"
+                      onClick={() => setSelectedRecipe(recipe)}
+                    >
+                      <span>View Recipe</span>
+                      <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
                   </CardFooter>
                 </Card>
               )
             })}
           </div>
+          {processedRecipes.length > visibleRecipeLimit && (
+            <div className="flex justify-center pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => setVisibleRecipeLimit((prev) => prev + 24)}
+                className="h-11 px-6 rounded-2xl border-2 font-bold text-sm"
+              >
+                Show 24 More Recipes ({processedRecipes.length - visibleRecipeLimit} remaining)
+              </Button>
+            </div>
+          )}
+          </div>
         )}
           </div>
         )}
 
-        {/* 6. Newsletter Subscription */}
-        <div className="pt-8 pb-4">
-          <NewsletterForm />
-        </div>
       </main>
       {/* =================================================================== */}
       {/* FULL RECIPE DETAIL DIALOG                                          */}
@@ -1107,9 +1180,10 @@ export function SnapChefClient() {
                     <div className="inline-flex items-center rounded-full bg-muted p-0.5 border border-border/80">
                       <button
                         type="button"
+                        aria-pressed={recipeLanguage === 'en'}
                         onClick={() => handleRecipeLanguageToggle('en')}
                         className={cn(
-                          'px-2 py-0.5 text-[10px] font-black rounded-full transition-all flex items-center gap-1',
+                          'px-2.5 py-1 min-h-7 text-[11px] font-black rounded-full transition-all flex items-center gap-1',
                           recipeLanguage === 'en'
                             ? 'bg-emerald-600 text-white shadow-xs'
                             : 'text-muted-foreground hover:text-foreground'
@@ -1119,9 +1193,10 @@ export function SnapChefClient() {
                       </button>
                       <button
                         type="button"
+                        aria-pressed={recipeLanguage === 'es'}
                         onClick={() => handleRecipeLanguageToggle('es')}
                         className={cn(
-                          'px-2 py-0.5 text-[10px] font-black rounded-full transition-all flex items-center gap-1',
+                          'px-2.5 py-1 min-h-7 text-[11px] font-black rounded-full transition-all flex items-center gap-1',
                           recipeLanguage === 'es'
                             ? 'bg-emerald-600 text-white shadow-xs'
                             : 'text-muted-foreground hover:text-foreground'
@@ -1135,9 +1210,10 @@ export function SnapChefClient() {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
+                      aria-pressed={likedIds.includes(selectedRecipe.id)}
                       onClick={() => handleToggleLike(selectedRecipe.id)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border-2 transition-all active:scale-95 shadow-2xs',
+                        'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 min-h-8 rounded-full border-2 transition-all active:scale-95 shadow-2xs',
                         likedIds.includes(selectedRecipe.id)
                           ? 'bg-rose-500 text-white border-rose-600 shadow-rose-500/25'
                           : 'bg-background hover:bg-rose-500/10 text-muted-foreground hover:text-rose-600 border-border/80'
@@ -1155,9 +1231,10 @@ export function SnapChefClient() {
 
                     <button
                       type="button"
+                      aria-pressed={favoriteIds.includes(selectedRecipe.id)}
                       onClick={() => handleToggleFavorite(selectedRecipe.id)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border-2 transition-all active:scale-95 shadow-2xs',
+                        'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 min-h-8 rounded-full border-2 transition-all active:scale-95 shadow-2xs',
                         favoriteIds.includes(selectedRecipe.id)
                           ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-amber-400/25'
                           : 'bg-background hover:bg-amber-400/10 text-muted-foreground hover:text-amber-600 border-border/80'
@@ -1208,6 +1285,7 @@ export function SnapChefClient() {
                          <Button 
                             key={num} 
                             size="sm" 
+                            aria-pressed={servingMultiplier === num}
                             variant={servingMultiplier === num ? 'default' : 'outline'} 
                             onClick={() => setServingMultiplier(num)} 
                             className={cn("h-8 w-10 text-xs font-bold border-2 transition-all", servingMultiplier === num ? "bg-emerald-600 hover:bg-emerald-700" : "")}
@@ -1327,7 +1405,7 @@ export function SnapChefClient() {
                     className={cn(
                       'h-8 px-3 rounded-xl text-xs font-black gap-1.5 transition-all shadow-xs active:scale-95',
                       isRecipeSpeaking
-                        ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse motion-reduce:animate-none'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                     )}
                   >
@@ -1355,9 +1433,10 @@ export function SnapChefClient() {
                       <button
                         key={rate}
                         type="button"
+                        aria-pressed={recipeSpeechRate === rate}
                         onClick={() => handleRecipeSpeedChange(rate)}
                         className={cn(
-                          'px-2 py-0.5 rounded-md font-mono font-bold text-[11px] transition-all',
+                          'px-2 py-1 min-h-7 rounded-md font-mono font-bold text-[11px] transition-all',
                           recipeSpeechRate === rate
                             ? 'bg-foreground text-background shadow-xs font-black'
                             : 'bg-background/80 hover:bg-background text-foreground/80 border border-border/50'
@@ -1389,7 +1468,7 @@ export function SnapChefClient() {
                           className={cn(
                             'h-6 w-6 rounded-full flex items-center justify-center font-extrabold text-[11px] shrink-0 mt-0.5 shadow-xs transition-colors',
                             isCurrent
-                              ? 'bg-emerald-600 text-white animate-bounce'
+                              ? 'bg-emerald-600 text-white animate-bounce motion-reduce:animate-none'
                               : 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white'
                           )}
                         >
@@ -1463,6 +1542,7 @@ export function SnapChefClient() {
               {/* Action Buttons */}
               <div className="pt-3 border-t-2 border-border/60 flex flex-col gap-2">
                 <Button
+                  ref={startCookingBtnRef}
                   size="lg"
                   className="w-full gap-2 text-sm font-black bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg h-12 rounded-2xl active:scale-98"
                   onClick={() => {
@@ -1521,38 +1601,13 @@ export function SnapChefClient() {
       </Dialog>
 
       {/* Pro Upgrade Modal */}
-      <ProUpgradeModal open={proModalOpen} onOpenChange={setProModalOpen} />
+      {proModalOpen && <ProUpgradeModal open={proModalOpen} onOpenChange={setProModalOpen} />}
 
       {/* Mobile Floating App Dock */}
       <MobileNav
         activeTab={activeTab}
-        onTabChange={(tab) => {
-          const update = () => {
-            setActiveTab(tab as 'scan' | 'fridge' | 'recipes' | 'saved')
-            if (tab === 'recipes') {
-              if (selectedCategory === 'Favorites') setSelectedCategory('All Meals')
-            } else if (tab === 'saved') {
-              setSelectedCategory('Favorites')
-            }
-            window.scrollTo({ top: 0, behavior: 'instant' })
-          }
-          if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-            (document as any).startViewTransition(update)
-          } else {
-            update()
-          }
-        }}
-        onScanClick={() => {
-          const update = () => {
-            setActiveTab('scan')
-            window.scrollTo({ top: 0, behavior: 'instant' })
-          }
-          if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-            (document as any).startViewTransition(update)
-          } else {
-            update()
-          }
-        }}
+        onTabChange={(tab) => navigateToTab(tab as 'scan' | 'fridge' | 'recipes' | 'saved')}
+        onScanClick={() => navigateToTab('scan')}
         onOpenProModal={() => setProModalOpen(true)}
         savedCount={favoriteIds.length}
       />
@@ -1561,7 +1616,10 @@ export function SnapChefClient() {
       {isCooking && selectedRecipe && (
         <CookMode
           recipe={selectedRecipe}
-          onClose={() => setIsCooking(false)}
+          onClose={() => {
+            setIsCooking(false)
+            requestAnimationFrame(() => startCookingBtnRef.current?.focus())
+          }}
           servingMultiplier={servingMultiplier}
           initialLanguage={recipeLanguage}
         />

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef, useSyncExternalStore } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -13,21 +13,20 @@ import { Badge } from '@/components/ui/badge'
 import {
   Sparkles,
   ChefHat,
-  Clock,
   Flame,
   Check,
   Copy,
   Star,
   RefreshCw,
   Lightbulb,
-  ArrowRight,
   PlusCircle,
   Play,
   Zap,
 } from 'lucide-react'
 import { getFridgeItems } from '@/lib/fridge-store'
-import { toggleFavoriteRecipe, getFavoriteRecipeIds } from '@/lib/recipes-store'
+import { toggleFavoriteRecipe } from '@/lib/recipes-store'
 import { getMatchingFoodImage } from '@/lib/food-image-matcher'
+import type { Recipe } from '@/lib/recipes-data'
 import { GroceryAffiliate } from '@/components/grocery-affiliate'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -46,13 +45,28 @@ export interface GeneratedRecipe {
 }
 
 interface AiLeftoverGeneratorProps {
-  onCookRecipe?: (recipe: any) => void
+  onCookRecipe?: (recipe: Recipe) => void
   onOpenProModal?: () => void
   buttonVariant?: 'banner' | 'card' | 'inline'
 }
 
 const DAILY_LIMIT = 5
 const STORAGE_KEY_USAGE = 'snapchef_ai_generations_today'
+const subscribeUsage = (callback: () => void) => {
+  window.addEventListener('storage', callback)
+  window.addEventListener('snapchef_ai_usage_changed', callback)
+  window.addEventListener('snapchef_pro_changed', callback)
+  return () => {
+    window.removeEventListener('storage', callback)
+    window.removeEventListener('snapchef_ai_usage_changed', callback)
+    window.removeEventListener('snapchef_pro_changed', callback)
+  }
+}
+const readUsage = () => {
+  try { return JSON.stringify([localStorage.getItem(STORAGE_KEY_USAGE), localStorage.getItem('snapchef_pro_status_v1')]) }
+  catch { return '[null,null]' }
+}
+const readServerUsage = () => '[null,null]'
 
 export function AiLeftoverGenerator({
   onCookRecipe,
@@ -65,41 +79,25 @@ export function AiLeftoverGenerator({
   const [activeIndex, setActiveIndex] = useState(0)
   const [copied, setCopied] = useState(false)
   const [selectedTag, setSelectedTag] = useState<string>('Quick & Easy')
-  const [customNote, setCustomNote] = useState('')
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([])
-  const [generationsUsed, setGenerationsUsed] = useState(0)
-  const [isPro, setIsPro] = useState(false)
+  const [fallbackUsage, setFallbackUsage] = useState(0)
+  const usageSnapshot = useSyncExternalStore(subscribeUsage, readUsage, readServerUsage)
+  const [rawUsage, proStatus] = JSON.parse(usageSnapshot) as [string | null, string | null]
+  let generationsUsed = rawUsage ? 0 : fallbackUsage
+  try {
+    const usage = rawUsage ? JSON.parse(rawUsage) : null
+    if (usage?.date === new Date().toISOString().slice(0, 10) && typeof usage.count === 'number') generationsUsed = usage.count
+  } catch { /* Use the free allowance if stored data is invalid. */ }
+  const isPro = proStatus === 'true'
 
   const tags = ['Quick & Easy', 'High-Protein 💪', 'Comfort Food', '15-Min One-Pan', 'Low-Carb']
-
-  useEffect(() => {
-    setFavoriteIds(getFavoriteRecipeIds())
-    try {
-      const pro = localStorage.getItem('snapchef_pro_status_v1') === 'true'
-      setIsPro(pro)
-
-      const stored = localStorage.getItem(STORAGE_KEY_USAGE)
-      if (stored) {
-        const { date, count } = JSON.parse(stored)
-        const today = new Date().toISOString().slice(0, 10)
-        if (date === today) {
-          setGenerationsUsed(count)
-        } else {
-          localStorage.setItem(STORAGE_KEY_USAGE, JSON.stringify({ date: today, count: 0 }))
-          setGenerationsUsed(0)
-        }
-      }
-    } catch {
-      // fallback
-    }
-  }, [open])
 
   const recordGeneration = () => {
     try {
       const today = new Date().toISOString().slice(0, 10)
       const nextCount = generationsUsed + 1
-      setGenerationsUsed(nextCount)
+      setFallbackUsage(nextCount)
       localStorage.setItem(STORAGE_KEY_USAGE, JSON.stringify({ date: today, count: nextCount }))
+      window.dispatchEvent(new Event('snapchef_ai_usage_changed'))
     } catch {
       // ignore
     }
@@ -140,7 +138,6 @@ export function AiLeftoverGenerator({
           body: JSON.stringify({
             ingredients: fridge,
             preferences: { style: selectedTag },
-            customPrompt: customNote,
             count,
             previousTitles: titles,
           }),
@@ -174,14 +171,14 @@ export function AiLeftoverGenerator({
         const more = await requestRecipes(2, [...previousTitles, ...first.map((r) => r.title)])
         if (genIdRef.current === myGen) {
           setRecipes((prev) => [...prev, ...more])
-          toast.success('Added ' + more.length + ' more custom meals!')
+          toast.success(`Added ${more.length} more custom ${more.length === 1 ? 'meal' : 'meals'}!`)
         }
       } catch (moreErr) {
         console.warn('Background recipe top-up failed:', moreErr)
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err)
-      toast.error('Could not generate recipe', { description: err.message })
+      toast.error('Could not generate recipe', { description: err instanceof Error ? err.message : 'Please try again.' })
     } finally {
       setLoading(false)
     }
@@ -207,7 +204,7 @@ export function AiLeftoverGenerator({
     if (!currentRecipe) return
     if (onCookRecipe) {
       // Adapt generated recipe to standard Recipe schema for CookMode
-      const adapted = {
+      const adapted: Recipe = {
         id: `ai-gen-${Date.now()}`,
         title: currentRecipe.title,
         category: currentRecipe.category,
@@ -236,7 +233,6 @@ export function AiLeftoverGenerator({
     if (!currentRecipe) return
     const pseudoId = `ai-${currentRecipe.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
     const isFav = toggleFavoriteRecipe(pseudoId)
-    setFavoriteIds(getFavoriteRecipeIds())
     toast.success(isFav ? 'Added to favorites!' : 'Removed from favorites')
   }
 
@@ -297,18 +293,18 @@ export function AiLeftoverGenerator({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-5 md:p-6 border-2 border-emerald-500/40 rounded-3xl">
-          <DialogHeader className="text-left space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="h-9 w-9 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/30 text-emerald-600 flex items-center justify-center">
+          <DialogHeader className="text-left space-y-2 pr-8">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <div className="h-9 w-9 shrink-0 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                   <ChefHat className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <DialogTitle className="text-lg md:text-xl font-black tracking-tight">
                     Endless AI Chef
                   </DialogTitle>
                   <DialogDescription className="text-xs">
-                    Inventing fresh meals with your {fridgeCount} fridge ingredients
+                    Uses your {fridgeCount} fridge ingredients to suggest meals. AI can make mistakes; check ingredients and cooking instructions before cooking.
                   </DialogDescription>
                 </div>
               </div>
@@ -320,9 +316,9 @@ export function AiLeftoverGenerator({
                     setOpen(false)
                     if (onOpenProModal) onOpenProModal()
                   }}
-                  className="flex items-center gap-1 text-[11px] font-bold text-amber-500 bg-amber-500/10 px-2 py-1 rounded-xl border border-amber-500/30 hover:bg-amber-500/20"
+                  className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-500/15 px-2.5 py-1.5 min-h-8 rounded-xl border border-amber-500/40 hover:bg-amber-500/25 whitespace-nowrap"
                 >
-                  <Zap className="h-3 w-3 fill-amber-500" />
+                  <Zap className="h-3 w-3 fill-amber-600 dark:fill-amber-300" />
                   <span>Go Pro</span>
                 </button>
               )}
@@ -340,6 +336,7 @@ export function AiLeftoverGenerator({
                   key={t}
                   type="button"
                   onClick={() => setSelectedTag(t)}
+                  aria-pressed={selectedTag === t}
                   className={cn(
                     'text-xs font-bold px-3 py-1 rounded-xl transition-all border-2 select-none active:scale-95 shadow-2xs',
                     selectedTag === t
@@ -360,12 +357,12 @@ export function AiLeftoverGenerator({
               size="sm"
               onClick={() => handleGenerate(false)}
               disabled={loading}
-              className="gap-2 font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-10 rounded-xl flex-1 shadow-xs"
+              className="gap-2 font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-10 w-full sm:w-auto sm:flex-1 rounded-xl shadow-xs"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  <span>Inventing 3 Meals...</span>
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                  <span>Creating your first meal...</span>
                 </>
               ) : (
                 <>
@@ -382,7 +379,7 @@ export function AiLeftoverGenerator({
                 size="sm"
                 onClick={() => handleGenerate(true)}
                 disabled={loading}
-                className="gap-1.5 font-bold text-xs h-10 rounded-xl border-2 border-border/80 hover:border-emerald-500"
+                className="gap-1.5 font-bold text-xs h-10 w-full sm:w-auto rounded-xl border-2 border-border/80 hover:border-emerald-500"
               >
                 <PlusCircle className="h-3.5 w-3.5 text-emerald-600" />
                 <span>+ Make 3 More (Endless)</span>
@@ -401,6 +398,7 @@ export function AiLeftoverGenerator({
                   <button
                     key={idx}
                     type="button"
+                    aria-pressed={activeIndex === idx}
                     onClick={() => setActiveIndex(idx)}
                     className={cn(
                       'shrink-0 text-left px-3 py-2 rounded-xl text-xs font-bold transition-all border-2 max-w-[160px] truncate',
@@ -409,7 +407,7 @@ export function AiLeftoverGenerator({
                         : 'bg-muted/40 border-border/70 text-muted-foreground hover:border-border'
                     )}
                   >
-                    <span className="text-[10px] font-mono block text-emerald-600 dark:text-emerald-400">
+                    <span className="text-[10px] font-mono block text-emerald-700 dark:text-emerald-400">
                       Meal #{idx + 1}
                     </span>
                     <span className="truncate block">{r.title}</span>
@@ -424,6 +422,7 @@ export function AiLeftoverGenerator({
             <div className="space-y-4 pt-2 border-t-2 border-border/60">
               {/* Recipe Title & Meta */}
               <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">AI-generated recipe. Check ingredients and cooking instructions before cooking.</p>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100">
                     {currentRecipe.category}
@@ -452,7 +451,9 @@ export function AiLeftoverGenerator({
                 </div>
                 <div>
                   <span className="text-[10px] text-muted-foreground block uppercase font-medium">Yield</span>
-                  <span className="font-bold text-foreground">{currentRecipe.servings} Servings</span>
+                  <span className="font-bold text-foreground">
+                    {currentRecipe.servings} {currentRecipe.servings === 1 ? 'Serving' : 'Servings'}
+                  </span>
                 </div>
               </div>
 
@@ -529,10 +530,12 @@ export function AiLeftoverGenerator({
                 )}
 
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
-                  className="h-10 text-xs border-2 font-bold rounded-xl"
+                  className="h-10 min-w-10 text-xs border-2 font-bold rounded-xl"
                   onClick={handleFavoriteToggle}
+                  aria-label="Save generated recipe to favorites"
                   title="Save to favorites"
                 >
                   <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />

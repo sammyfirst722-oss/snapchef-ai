@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    // Windows can reject termination of forked workers; threads avoid child-process shutdown.
+    pool: 'threads',
     // Existing integration tests describe the free-first order; the fast-mode order has its own test.
     env: { SNAPCHEF_FAST_MODE: '0' },
   },

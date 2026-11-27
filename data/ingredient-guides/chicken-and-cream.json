@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-cream",
+  "title": "Why Chicken and Cream Works So Well Together",
+  "flavorProfile": "The mild, slightly sweet meat of chicken provides a neutral canvas that lets the rich, buttery fat of cream shine, while the natural umami of chicken skin and dark meat adds depth. The slight acidity in the chicken’s connective tissue balances the dairy’s fat, creating a harmonious sweet‑savory‑fat equilibrium that feels both comforting and luxurious on the palate.",
+  "nutritionalSynergy": "Chicken supplies high‑quality protein, B‑vitamins (especially niacin and B6), and minerals like selenium and phosphorus. Cream contributes fat‑soluble vitamins A, D, E, and K, as well as conjugated linoleic acid. The fat in cream enhances the absorption of these fat‑soluble vitamins and improves the bioavailability of chicken’s iron and zinc, while the protein‑fat pairing promotes satiety and supports muscle repair and hormone balance.",
+  "prepTechniques": [
+    "Sear chicken pieces skin‑side down over medium‑high heat until the skin is crisp; this renders fat that later emulsifies with the cream for a silky sauce.",
+    "Deglaze the pan with a splash of white wine or chicken stock, then reduce to concentrate flavor before adding cream—this prevents the cream from curdling and builds a layered taste profile.",
+    "Finish the dish with a splash of fresh lemon juice or a sprinkle of chopped herbs (tarragon, chives) just before plating to cut the richness and add a bright aromatic note."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Cream?",
+      "a": "Cool the dish to room temperature within two hours, then transfer to an airtight container. Refrigerate for up to 3 days or freeze for up to 2 months. Reheat gently over low heat, adding a splash of stock if the sauce thickens too much."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken for turkey breast or thigh for a similar lean protein. Use half‑and‑half, whole‑milk yogurt, or coconut cream instead of dairy cream; each will alter richness and flavor but maintain the creamy texture."
+    }
+  ]
+}

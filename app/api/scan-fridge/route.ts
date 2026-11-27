@@ -21,7 +21,7 @@ const GLOBAL_DAILY_CEILING = Number(process.env.SCAN_DAILY_CEILING) || 1500
 // Each visitor's own daily budget, far below the site-wide ceiling, so one computer cannot use up everyone's share.
 const PER_IP_DAILY_LIMIT = 200
 
-function isValidIngredientList(parsed: any): parsed is string[] {
+function isValidIngredientList(parsed: unknown): parsed is string[] {
   return (
     Array.isArray(parsed) &&
     parsed.length > 0 &&
@@ -203,10 +203,10 @@ Do not include conversational text or markdown code blocks, just raw JSON.`
       },
       { status: 503, headers: { ...rateLimitHeaders, 'Retry-After': '300' } }
     )
-  } catch (err: any) {
+  } catch (err) {
     console.error('Scan fridge error:', err)
     return NextResponse.json(
-      { error: err.message || 'Failed to analyze fridge image' },
+      { error: err instanceof Error && err.message ? err.message : 'Failed to analyze fridge image' },
       { status: 500 }
     )
   }

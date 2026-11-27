@@ -79,12 +79,12 @@ export function scaleIngredientAmount(amount: string, multiplier: number): strin
   return amount
 }
 
-export function getRecipeNutrition(recipe: any, multiplier: number = 1) {
+export function getRecipeNutrition(recipe: { ingredients: { category: string }[]; servings: number }, multiplier: number = 1) {
   let cal = 0,
     pro = 0,
     carb = 0,
     fat = 0
-  recipe.ingredients.forEach((ing: any) => {
+  recipe.ingredients.forEach((ing) => {
     const est = NUTRITION_ESTIMATES[ing.category] || NUTRITION_ESTIMATES['Spices & Sauces']
     cal += est.cal
     pro += est.pro

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     }
 
     const stripe = new Stripe(stripeKey, {
-      apiVersion: '2024-04-10' as any,
+      apiVersion: '2024-04-10' as Stripe.LatestApiVersion,
     })
 
     const origin = req.headers.get('origin') || 'http://localhost:3000'
@@ -88,10 +88,10 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ checkoutUrl: session.url })
-  } catch (err: any) {
+  } catch (err) {
     console.error('Stripe checkout error:', err)
     return NextResponse.json(
-      { error: err.message || 'Unable to start checkout session' },
+      { error: err instanceof Error && err.message ? err.message : 'Unable to start checkout session' },
       { status: 500 }
     )
   }

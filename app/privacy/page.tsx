@@ -12,11 +12,11 @@ const CONTACT = 'sammyfirst722@gmail.com'
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-emerald-950/20 text-foreground py-12 px-4 sm:px-6">
+    <main className="min-h-screen bg-emerald-950/20 text-foreground py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto bg-card border-2 border-border rounded-2xl p-6 sm:p-10 shadow-xl">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-600 hover:text-emerald-500 mb-6"
+          className="inline-flex items-center gap-2 min-h-8 py-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-600 mb-6"
         >
           <ArrowLeft className="w-4 h-4" /> Back to SnapChef AI
         </Link>
@@ -105,6 +105,6 @@ export default function PrivacyPage() {
           </section>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

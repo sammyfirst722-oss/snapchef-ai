@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useSyncExternalStore } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -15,8 +15,6 @@ import {
   ScanLine,
   Zap,
   ArrowRight,
-  Images,
-  Trash2,
 } from 'lucide-react'
 import {
   addFridgeItems,
@@ -41,11 +39,20 @@ interface PhotoItem {
   sizeKb: number
 }
 
+const scanEvents = ['storage', 'snapchef_scan_changed', 'snapchef_pro_changed']
+const subscribeScanStore = (callback: () => void) => {
+  scanEvents.forEach((ev) => window.addEventListener(ev, callback))
+  return () => scanEvents.forEach((ev) => window.removeEventListener(ev, callback))
+}
+const readScanState = () => JSON.stringify([isUserPro(), getDailyScanCount().count, getDailyScanCount().maxFree])
+const readServerScanState = () => '[false,0,3]'
+
 export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScannerProps) {
   const [photos, setPhotos] = useState<PhotoItem[]>([])
   const [activePhotoIndex, setActivePhotoIndex] = useState(0)
   const [isCompressing, setIsCompressing] = useState(false)
   const [isScanning, setIsScanning] = useState(false)
+  const [scanError, setScanError] = useState<string | null>(null)
   const [detectedItems, setDetectedItems] = useState<string[]>([])
   const [selectedItems, setSelectedItems] = useState<string[]>([])
   const [customItem, setCustomItem] = useState('')
@@ -53,8 +60,8 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
-  const isPro = isUserPro()
-  const { count, maxFree } = getDailyScanCount()
+  const scanSnapshot = useSyncExternalStore(subscribeScanStore, readScanState, readServerScanState)
+  const [isPro, count, maxFree] = JSON.parse(scanSnapshot) as [boolean, number, number]
   const remainingScans = Math.max(0, maxFree - count)
 
   const handleFiles = async (files: FileList | null) => {
@@ -101,6 +108,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
       })
 
       // Reset any previous scan results when new photos are added
+      setScanError(null)
       setDetectedItems([])
       setSelectedItems([])
 
@@ -109,9 +117,9 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
           ? `Photo compressed & added (${processed[0].sizeKb} KB) 📸`
           : `${processed.length} photos added! 📸`
       )
-    } catch (err: any) {
+    } catch (err) {
       console.error('Image compression error:', err)
-      toast.error('Could not process photo: ' + (err.message || 'Unknown error'))
+      toast.error('Could not process photo: ' + (err instanceof Error && err.message ? err.message : 'Unknown error'))
     } finally {
       setIsCompressing(false)
       if (cameraInputRef.current) cameraInputRef.current.value = ''
@@ -139,6 +147,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
     }
 
     setIsScanning(true)
+    setScanError(null)
     setDetectedItems([])
     setSelectedItems([])
 
@@ -150,14 +159,11 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
         })),
       }
 
-      const [res] = await Promise.all([
-        fetch('/api/scan-fridge', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }),
-        new Promise((resolve) => setTimeout(resolve, 1400)), // natural scanning animation
-      ])
+      const res = await fetch('/api/scan-fridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
 
       const data = await res.json()
 
@@ -170,17 +176,20 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
       setSelectedItems(items) // Select all detected by default
       incrementScanCount()
 
-      toast.success(
-        items.length > 0
-          ? `Detected ${items.length} ingredients across ${photos.length} photo${photos.length > 1 ? 's' : ''}! 🍳`
-          : 'Scan complete! Review your items.',
-        {
+      if (items.length > 0) {
+        toast.success(`Detected ${items.length} ingredients across ${photos.length} photo${photos.length > 1 ? 's' : ''}! 🍳`, {
           description: 'Review and add them to your fridge inventory.',
-        }
-      )
-    } catch (err: any) {
+        })
+      } else {
+        toast.info('No ingredients found in these photos.', {
+          description: 'Try a clearer photo or add ingredients by hand.',
+        })
+      }
+    } catch (err) {
       console.error('Scan error:', err)
-      toast.error('Scan failed', { description: err.message || 'Please try another photo' })
+      const msg = err instanceof Error && err.message ? err.message : 'Please try another photo'
+      setScanError(`Could not scan your photo (${msg}). Your photos are still here — tap Scan again or add items by hand.`)
+      toast.error('Scan failed', { description: msg })
     } finally {
       setIsScanning(false)
     }
@@ -223,6 +232,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
 
   const resetAll = () => {
     setPhotos([])
+    setScanError(null)
     setDetectedItems([])
     setSelectedItems([])
   }
@@ -231,21 +241,21 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
 
   return (
     <Card className="border-2 border-emerald-500/40 bg-gradient-to-b from-emerald-500/5 to-transparent overflow-hidden shadow-lg rounded-3xl">
-      <CardHeader className="p-5 pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-md">
+      <CardHeader className="p-4 sm:p-5 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <div className="h-9 w-9 shrink-0 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-md">
               <Camera className="h-5 w-5" />
             </div>
-            <div>
-              <CardTitle className="text-base md:text-lg font-black tracking-tight flex items-center gap-2">
-                Snap Your Fridge
-                <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] px-2 py-0.2 shadow-xs">
+            <div className="min-w-0">
+              <CardTitle className="text-base md:text-lg font-black tracking-tight flex flex-wrap items-center gap-2">
+                <h1 className="text-base md:text-lg font-black tracking-tight">Snap Your Fridge</h1>
+                <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2 py-0.2 shadow-xs">
                   AI Vision
                 </Badge>
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Snap shelves, drawers, or pantry — up to 5 photos per scan
+                Snap shelves, drawers, or pantry — up to 5 photos per scan. AI can miss or misidentify ingredients, so check the list before adding it.
               </CardDescription>
             </div>
           </div>
@@ -261,10 +271,10 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
               <button
                 type="button"
                 onClick={onOpenProModal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border-2 border-border/80 bg-background hover:border-amber-400 text-muted-foreground hover:text-amber-600 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-8 rounded-full text-[11px] font-bold border-2 border-border/80 bg-background hover:border-amber-500 text-foreground transition-colors shadow-2xs"
               >
                 <span>{remainingScans}/3 Free Scans</span>
-                <span className="text-amber-500 font-extrabold">Upgrade ⭐</span>
+                <span className="text-amber-700 dark:text-amber-400 font-extrabold">Upgrade ⭐</span>
               </button>
             )}
           </div>
@@ -296,13 +306,13 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
         {photos.length === 0 ? (
           <div className="border-2 border-dashed border-emerald-500/50 rounded-2xl p-6 md:p-8 text-center bg-card/60 hover:bg-emerald-500/5 transition-colors flex flex-col items-center justify-center gap-3">
             <div className="h-14 w-14 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
-              <ScanLine className="h-7 w-7 animate-pulse" />
+              <ScanLine className="h-7 w-7 animate-pulse motion-reduce:animate-none" />
             </div>
 
             <div>
-              <h4 className="font-extrabold text-sm md:text-base text-foreground">
+              <h2 className="font-extrabold text-sm md:text-base text-foreground">
                 Photograph Your Ingredients
-              </h4>
+              </h2>
               <p className="text-xs text-muted-foreground max-w-xs mx-auto mt-0.5 leading-relaxed">
                 Snap multiple shelves, produce drawers, or pantry items. Our AI scans everything together!
               </p>
@@ -314,7 +324,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                 type="button"
                 size="sm"
                 disabled={isCompressing}
-                className="flex-1 gap-2 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md active:scale-95 h-10"
+                className="flex-1 min-w-[120px] gap-2 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md active:scale-95 h-11"
                 onClick={() => cameraInputRef.current?.click()}
               >
                 <Camera className="h-4 w-4" />
@@ -326,7 +336,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                 size="sm"
                 variant="outline"
                 disabled={isCompressing}
-                className="flex-1 gap-2 font-bold border-2 border-border/80 hover:border-emerald-500 shadow-2xs active:scale-95 h-10"
+                className="flex-1 min-w-[120px] gap-2 font-bold border-2 border-border/80 hover:border-emerald-500 shadow-2xs active:scale-95 h-11"
                 onClick={() => galleryInputRef.current?.click()}
               >
                 <Upload className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -362,10 +372,10 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
               {/* Animated Laser Scanning Line */}
               {isScanning && (
                 <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-                  <div className="w-full h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_15px_#10b981] animate-bounce" />
+                  <div className="w-full h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_15px_#10b981] animate-bounce motion-reduce:animate-none" />
                   <div className="absolute inset-0 bg-emerald-500/10 flex items-center justify-center backdrop-blur-xs">
                     <div className="px-4 py-2 rounded-full bg-black/85 text-white text-xs font-bold border border-emerald-400/50 flex items-center gap-2 shadow-lg">
-                      <RefreshCw className="h-4 w-4 text-emerald-400 animate-spin" />
+                      <RefreshCw className="h-4 w-4 text-emerald-400 animate-spin motion-reduce:animate-none" />
                       <span>Scanning {photos.length} Photo{photos.length > 1 ? 's' : ''} with AI...</span>
                     </div>
                   </div>
@@ -377,7 +387,8 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="absolute top-2.5 right-2.5 h-7 w-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm border border-white/20 transition-all active:scale-90"
+                  aria-label="Remove all photos"
+                  className="absolute top-2.5 right-2.5 h-8 w-8 rounded-full bg-black/70 hover:bg-black/85 text-white flex items-center justify-center backdrop-blur-sm border border-white/25 transition-all active:scale-90"
                   title="Remove all photos"
                 >
                   <X className="h-4 w-4" />
@@ -390,30 +401,38 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
               {photos.map((photo, idx) => (
                 <div
                   key={photo.id}
-                  onClick={() => setActivePhotoIndex(idx)}
                   className={cn(
-                    'relative h-16 w-16 shrink-0 rounded-xl overflow-hidden border-2 cursor-pointer transition-all',
+                    'relative h-16 w-16 shrink-0 rounded-xl overflow-hidden border-2 transition-all',
                     idx === activePhotoIndex
                       ? 'border-emerald-500 ring-2 ring-emerald-500/30 shadow-md scale-102'
-                      : 'border-border/80 opacity-70 hover:opacity-100'
+                      : 'border-border/80 opacity-80 hover:opacity-100'
                   )}
                 >
-                  <img
-                    src={photo.dataUrl}
-                    alt={`Thumbnail ${idx + 1}`}
-                    className="h-full w-full object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setActivePhotoIndex(idx)}
+                    aria-label={`Preview photo ${idx + 1}`}
+                    aria-pressed={idx === activePhotoIndex}
+                    className="h-full w-full block cursor-pointer"
+                  >
+                    <img
+                      src={photo.dataUrl}
+                      alt={`Thumbnail ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
                   {!isScanning && (
                     <button
                       type="button"
                       onClick={(e) => removePhoto(photo.id, e)}
-                      className="absolute top-0.5 right-0.5 h-4 w-4 rounded-full bg-black/80 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
+                      aria-label={`Remove photo ${idx + 1}`}
+                      className="absolute top-0.5 right-0.5 h-6 w-6 rounded-full bg-black/80 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
                       title="Remove this photo"
                     >
-                      <X className="h-2.5 w-2.5" />
+                      <X className="h-3 w-3" />
                     </button>
                   )}
-                  <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/70 text-white text-[8px] font-bold">
+                  <span className="pointer-events-none absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[9px] font-bold">
                     #{idx + 1}
                   </span>
                 </div>
@@ -446,6 +465,15 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                 </div>
               )}
             </div>
+
+            {scanError && (
+              <div
+                role="alert"
+                className="rounded-xl border-2 border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-900 dark:text-rose-200"
+              >
+                {scanError}
+              </div>
+            )}
 
             {/* Big Action Button to Trigger AI Scan */}
             {detectedItems.length === 0 && !isScanning && (
@@ -484,6 +512,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                         key={item}
                         type="button"
                         onClick={() => toggleSelectedItem(item)}
+                        aria-pressed={isSelected}
                         className={cn(
                           'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all border-2 active:scale-95 shadow-2xs',
                           isSelected
@@ -506,6 +535,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                 <form onSubmit={handleAddCustom} className="flex gap-2 pt-1">
                   <input
                     type="text"
+                    aria-label="Add a missed ingredient"
                     value={customItem}
                     onChange={(e) => setCustomItem(e.target.value)}
                     placeholder="Missed anything? Add item (e.g. soy sauce)..."
@@ -535,6 +565,7 @@ export function CameraScanner({ onIngredientsAdded, onOpenProModal }: CameraScan
                     variant="outline"
                     size="icon"
                     onClick={resetAll}
+                    aria-label="Scan new photos"
                     className="h-11 w-11 shrink-0 border-2 rounded-xl"
                     title="Scan new photos"
                   >

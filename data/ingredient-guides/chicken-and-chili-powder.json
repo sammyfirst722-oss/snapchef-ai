@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-chili-powder",
+  "title": "Why Chicken and Chili-powder Works So Well Together",
+  "flavorProfile": "Chicken’s mild, slightly sweet and umami-rich flesh provides a neutral canvas that lets the bright, smoky heat of chili‑powder shine. The spice’s capsaicin adds a sharp, peppery bite that cuts through the chicken’s fat, while the inherent sweetness of the meat balances the earthy cumin and dried garlic often found in chili blends, creating a harmonious sweet‑savory‑spicy equilibrium.",
+  "nutritionalSynergy": "Chili‑powder is packed with vitamin C, vitamin A (beta‑carotene), and capsaicin, which can boost metabolism and improve circulation. When paired with lean chicken, a high‑quality source of complete protein, iron, and B‑vitamins, the vitamin C from the spice enhances iron absorption from the meat. Capsaicin also promotes the release of endorphins and may aid in nutrient uptake by increasing gut blood flow, making the dish both flavorful and nutritionally synergistic.",
+  "prepTechniques": [
+    "Pat the chicken dry and season lightly before dusting with chili‑powder; this creates a dry rub that forms a flavorful crust while sealing in juices.",
+    "Toast the chili‑powder briefly in a hot pan before adding the chicken to awaken its aromatic oils and control heat, then de‑glaze with a splash of citrus or broth for balanced acidity.",
+    "Finish the dish with a drizzle of lime‑infused olive oil and a sprinkle of fresh cilantro; the acidity brightens the spice and the herb adds a fresh contrast for plating."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Chili-powder?",
+      "a": "Cool the dish to room temperature within two hours, then transfer to an airtight container. Refrigerate for up to 3 days or freeze for up to 2 months; reheat gently on the stove or in a microwave, adding a splash of broth if needed to restore moisture."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken for turkey breast or lean pork for a similar protein profile. If chili‑powder is unavailable, use a blend of smoked paprika, cayenne, cumin, and garlic powder in a 2:1:1:½ ratio to mimic its smoky heat."
+    }
+  ]
+}

@@ -148,7 +148,7 @@ function hashString(str: string): number {
 export function getMatchingFoodImage(recipe: {
   title: string
   category?: string
-  ingredients?: any[]
+  ingredients?: (string | { item?: string })[]
   tags?: string[]
   id?: string
 }): string {

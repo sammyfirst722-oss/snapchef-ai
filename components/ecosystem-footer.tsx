@@ -9,7 +9,7 @@ export function EcosystemFooter() {
             href="https://lowkeyaitech.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-foreground hover:text-emerald-500 transition-colors inline-flex items-center gap-1.5"
+            className="font-bold text-foreground hover:text-emerald-600 transition-colors inline-flex items-center gap-1.5 min-h-6 py-1"
           >
             <span>A Lowkey AI Tech Product</span>
           </a>
@@ -17,15 +17,15 @@ export function EcosystemFooter() {
           <span>&copy; {new Date().getFullYear()} Sammy First LLC</span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-4 font-medium">
-          <Link href="/privacy" className="hover:text-emerald-500 hover:underline transition-colors">
+          <Link href="/privacy" className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600 hover:underline transition-colors">
             Privacy Policy
           </Link>
           <span className="text-border">•</span>
-          <Link href="/terms" className="hover:text-emerald-500 hover:underline transition-colors">
+          <Link href="/terms" className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600 hover:underline transition-colors">
             Terms of Service
           </Link>
           <span className="text-border">•</span>
-          <Link href="/account-deletion" className="hover:text-emerald-500 hover:underline transition-colors">
+          <Link href="/account-deletion" className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600 hover:underline transition-colors">
             Delete Account &amp; Data
           </Link>
           <span className="text-border">•</span>
@@ -33,7 +33,7 @@ export function EcosystemFooter() {
             href="https://lowkeyaitech.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-emerald-500 hover:underline transition-colors"
+            className="inline-flex items-center min-h-6 py-1 hover:text-emerald-600 hover:underline transition-colors"
           >
             All Products
           </a>

@@ -91,7 +91,12 @@ export async function verifyPlayPurchase(
   }
   if (res.status === 401 || res.status === 403) return fail(503, 'play_api_permission')
   if (!res.ok) return fail(402, 'purchase_not_found')
-  const p: any = await res.json()
+  const p = await res.json() as {
+    purchaseState?: number
+    acknowledgementState?: number | string
+    lineItems?: { productId?: string; expiryTime?: string }[]
+    subscriptionState?: string
+  }
 
   let expiresAt: string | undefined
   let needsAck = false
@@ -99,12 +104,12 @@ export async function verifyPlayPurchase(
     if (p.purchaseState !== 0) return fail(402, 'purchase_not_completed') // 0 purchased, 1 canceled, 2 pending
     needsAck = p.acknowledgementState === 0
   } else {
-    const item = Array.isArray(p.lineItems) ? p.lineItems.find((l: any) => l.productId === sku) : null
+    const item = Array.isArray(p.lineItems) ? p.lineItems.find((l) => l.productId === sku) : null
     if (!item) return fail(402, 'purchase_not_found')
     const exp = item.expiryTime ? Date.parse(item.expiryTime) : NaN
     const entitledStates = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED']
     // CANCELED still has access until the paid period ends
-    if (!entitledStates.includes(p.subscriptionState) || !(exp > Date.now())) return fail(402, 'purchase_not_active')
+    if (!p.subscriptionState || !entitledStates.includes(p.subscriptionState) || !(exp > Date.now())) return fail(402, 'purchase_not_active')
     expiresAt = new Date(exp).toISOString()
     needsAck = p.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING'
   }

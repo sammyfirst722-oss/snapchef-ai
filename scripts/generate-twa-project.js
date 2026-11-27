@@ -1,8 +1,10 @@
-const path = require('path')
-const fs = require('fs')
+async function run() {
+const path = await import('node:path')
+const fs = await import('node:fs')
+const { pathToFileURL } = await import('node:url')
 
 // Require bubblewrap core from npx cache
-const core = require('C:/Users/sammy/AppData/Local/npm-cache/_npx/881cef4662d2c421/node_modules/@bubblewrap/core')
+const core = await import(pathToFileURL('C:/Users/sammy/AppData/Local/npm-cache/_npx/881cef4662d2c421/node_modules/@bubblewrap/core/dist/index.js').href)
 
 const targetDir = 'C:/Users/sammy/snapchef-twa'
 const templateDir = 'C:/Users/sammy/AppData/Local/npm-cache/_npx/881cef4662d2c421/node_modules/@bubblewrap/core/template_project'
@@ -75,7 +77,10 @@ async function main() {
   console.log('TWA Project created successfully in', targetDir)
 }
 
-main().catch((err) => {
+await main()
+}
+
+run().catch((err) => {
   console.error('Error generating TWA project:', err)
   process.exit(1)
 })

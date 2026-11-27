@@ -1,0 +1,21 @@
+{
+  "pair": "chicken-and-green-beans",
+  "title": "Why Chicken and Green-beans Works So Well Together",
+  "flavorProfile": "The tender, mildly sweet chicken meat provides a rich umami backbone that is brightened by the crisp, slightly grassy green‑beans. The natural sugars in the beans complement the savory depth of the poultry, while a splash of acidity (lemon or vinegar) cuts through the fat, creating a balanced sweet‑savory‑acidic profile that feels both comforting and refreshing.",
+  "nutritionalSynergy": "Chicken supplies high‑quality complete protein, B‑vitamins (especially B6 and niacin) and minerals like selenium and phosphorus. Green‑beans add fiber, vitamin C, vitamin K, folate and plant‑based antioxidants such as flavonols. Vitamin C enhances iron absorption from the chicken’s heme iron, while the fiber in beans moderates glucose spikes, making the duo a synergistic combo for muscle repair, immune support and cardiovascular health.",
+  "prepTechniques": [
+    "Blanch green‑beans briefly then shock in ice water to lock in color and crunch before finishing in the pan with the chicken for optimal texture and aroma.",
+    "Sear chicken pieces over high heat to develop Maillard browning, then de‑glaze with a splash of white wine or chicken stock; add the beans later to prevent over‑cooking and retain their snap.",
+    "Finish with a drizzle of toasted sesame oil, a sprinkle of toasted almond slivers, and a garnish of micro‑herbs to add aroma, contrast and visual appeal."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Chicken and Green-beans?",
+      "a": "Cool to room temperature within two hours, then transfer to an airtight container; refrigerate up to 3 days or freeze for up to 2 months. Reheat gently on the stovetop or in a microwave, adding a splash of broth to restore moisture."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap chicken for turkey breast or thigh for a similar protein profile, or use pork tenderloin for a richer mouthfeel. Green‑beans can be replaced with snap peas, asparagus tips, or broccolini, adjusting cooking time to maintain crispness."
+    }
+  ]
+}

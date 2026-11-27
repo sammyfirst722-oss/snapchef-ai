@@ -1,0 +1,21 @@
+{
+  "pair": "basil-and-tomatoes",
+  "title": "Why Basil and Tomatoes Works So Well Together",
+  "flavorProfile": "The bright, herbaceous sweetness of fresh basil lifts the natural acidity and subtle fruitiness of ripe tomatoes, creating a balanced sweet‑savory‑acidic trio. Basil’s volatile oils (eucalyptol, linalool) amplify tomato’s umami while its slight peppery bite tempers the tomato’s tannic skin, resulting in a harmonious mouthfeel that feels both refreshing and comforting.",
+  "nutritionalSynergy": "Tomatoes are rich in lycopene, a fat‑soluble antioxidant that becomes more bioavailable when paired with the healthy monounsaturated fats in olive‑oil‑based basil pesto. Basil contributes vitamin K, manganese, and essential oils that enhance digestive enzyme activity, aiding the absorption of tomato’s vitamin C and potassium. Together they support cardiovascular health, reduce oxidative stress, and improve gut microbiome diversity.",
+  "prepTechniques": [
+    "Tear basil leaves by hand, not by chopping, to preserve volatile oils and prevent bitterness; add them at the end of cooking for maximum aroma.",
+    "Sauté tomatoes briefly over medium‑high heat to break down cell walls, then lower the temperature when incorporating basil to avoid volatilizing its delicate compounds.",
+    "Finish dishes with a drizzle of extra‑virgin olive oil and a sprinkle of flaky sea salt; plate with whole basil sprigs for visual contrast and aromatic lift."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Basil and Tomatoes?",
+      "a": "Cool the dish to room temperature, then transfer to an airtight container. Refrigerate for up to 3 days; for longer storage, puree and freeze in single‑serve bags, adding a splash of olive oil to protect basil’s flavor."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap basil for flat‑leaf parsley or Thai basil for a citrusy twist; replace tomatoes with roasted red peppers or heirloom squash for similar acidity and sweetness, adjusting seasoning to maintain balance."
+    }
+  ]
+}

@@ -10,12 +10,12 @@ function addSubscriber(email: string) {
   if (!fs.existsSync(localDir)) fs.mkdirSync(localDir, { recursive: true })
   
   const filePath = path.join(localDir, 'subscribers.json')
-  let subscribers = []
+  let subscribers: { email: string; subscribedAt: string }[] = []
   if (fs.existsSync(filePath)) {
     subscribers = JSON.parse(fs.readFileSync(filePath, 'utf8'))
   }
 
-  const existing = subscribers.find((s: any) => s.email === cleanEmail)
+  const existing = subscribers.find((s) => s.email === cleanEmail)
   if (existing) {
     return { alreadySubscribed: true, total: subscribers.length }
   }

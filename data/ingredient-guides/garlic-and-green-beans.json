@@ -1,0 +1,21 @@
+{
+  "pair": "garlic-and-green-beans",
+  "title": "Why Garlic and Green-beans Works So Well Together",
+  "flavorProfile": "Garlic brings a pungent, slightly sweet and earthy heat that cuts through the natural grassy, mildly sweet flavor of green‑beans. The sulfur compounds in garlic amplify the bean’s vegetal notes while adding a savory depth that balances the bean’s subtle bitterness. When sautéed together, the fat from oil or butter carries garlic’s aromatic oils, creating a harmonious blend of sweet, savory, and umami that makes the dish feel both comforting and bright.",
+  "nutritionalSynergy": "Garlic is rich in allicin, a sulfur‑containing compound that supports cardiovascular health and has antimicrobial properties. Green‑beans provide soluble fiber, vitamin C, vitamin K, folate, and plant‑based protein. The vitamin C in beans enhances the absorption of iron from the garlic‑containing soil, while the fat used in cooking helps solubilize fat‑soluble nutrients like vitamin K. Together they deliver a synergistic boost to antioxidant capacity, blood‑sugar regulation, and gut health.",
+  "prepTechniques": [
+    "Blanch the green‑beans for 2‑3 minutes, then shock in ice water to lock in color and crispness before finishing in a hot garlic‑infused oil for optimal texture and aroma.",
+    "Add minced garlic after the beans are partially cooked; the brief high‑heat sear releases allicin without burning, preserving its flavor while preventing bitterness.",
+    "Finish with a splash of lemon juice or toasted sesame seeds and a drizzle of extra‑virgin olive oil; this adds acidity and a glossy finish that highlights both ingredients on the plate."
+  ],
+  "faq": [
+    {
+      "q": "How to store leftovers made with Garlic and Green-beans?",
+      "a": "Allow the dish to cool to room temperature, then transfer to an airtight container. Refrigerate for up to 3 days or freeze for up to 2 months; reheat gently in a skillet with a little oil to restore crispness."
+    },
+    {
+      "q": "Can I substitute either ingredient?",
+      "a": "Swap green‑beans for snap peas, broccolini, or asparagus for a similar crunch; replace garlic with shallots, roasted garlic, or a pinch of asafoetida for a milder yet aromatic alternative."
+    }
+  ]
+}

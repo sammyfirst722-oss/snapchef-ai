@@ -1,8 +1,15 @@
 // SnapChef AI — Google Play Billing Integration via Digital Goods API (Android TWA)
 // Bridges web frontend with Google Play Store 1-tap in-app billing
 
+interface DigitalGoodsService {
+  listPurchases(): Promise<unknown[]>
+}
+type DigitalGoodsWindow = Window & {
+  getDigitalGoodsService?: (method: string) => Promise<DigitalGoodsService>
+}
+
 export function isPlayBillingAvailable(): boolean {
-  return typeof window !== 'undefined' && typeof (window as any).getDigitalGoodsService === 'function'
+  return typeof window !== 'undefined' && typeof (window as DigitalGoodsWindow).getDigitalGoodsService === 'function'
 }
 
 export function isAndroidTwa(): boolean {
@@ -14,10 +21,10 @@ export function isAndroidTwa(): boolean {
   return Boolean(isReferrerTwa || (isStandalone && isAndroidUserAgent) || hasDigitalGoods)
 }
 
-export async function getPlayBillingService(): Promise<any> {
+export async function getPlayBillingService(): Promise<DigitalGoodsService | null> {
   if (!isPlayBillingAvailable()) return null
   try {
-    return await (window as any).getDigitalGoodsService('https://play.google.com/billing')
+    return await (window as DigitalGoodsWindow).getDigitalGoodsService!('https://play.google.com/billing')
   } catch (err) {
     console.warn('[SnapChef Play Billing] Service connection failed:', err)
     return null
@@ -91,9 +98,9 @@ export async function purchaseWithPlayBilling(
       await paymentResponse.complete('fail')
       return { success: false, error: unconfirmed }
     }
-  } catch (err: any) {
+  } catch (err) {
     console.error('[SnapChef Play Billing] Error:', err)
-    return { success: false, error: err.message || 'Purchase cancelled or dismissed' }
+    return { success: false, error: err instanceof Error && err.message ? err.message : 'Purchase cancelled or dismissed' }
   }
 }
 
