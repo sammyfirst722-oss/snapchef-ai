@@ -5,6 +5,7 @@ import { ArrowLeft, Trash2, Mail } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Delete Your Account & Data | SnapChef AI',
   description: 'How to request deletion of your SnapChef AI data and preferences.',
+  alternates: { canonical: '/account-deletion' },
 }
 
 export default function AccountDeletionPage() {

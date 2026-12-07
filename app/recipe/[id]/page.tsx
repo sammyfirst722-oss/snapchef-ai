@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { RECIPES_DATA } from '@/lib/recipes-data'
 import { getRelatedPairsForRecipe } from '@/lib/ingredient-pairs'
 import { RecipeScaler } from '@/components/recipe-scaler'
+import { displayTitle } from '@/lib/recipe-titles'
 import { ArrowLeft, Clock, ChefHat, Sparkles, Camera, Utensils } from 'lucide-react'
 
 interface RecipePageProps {
@@ -27,9 +28,9 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
     }
   }
 
-  // Short title that fits in Google's ~60 characters; drop the "(Slow-Simmered ...)" suffix.
-  const core = recipe.title.replace(/\s*\([^)]*\)\s*$/, '').trim()
-  const shortTitle = core.length > 52 ? core.slice(0, 52).replace(/\s+\S*$/, '') : core
+  // Unique title per recipe: look-alike variations name the ingredients that set them apart,
+  // so Google doesn't fold them together as duplicates.
+  const title = displayTitle(recipe)
   // Total time = prep + cook (the old title showed prep time only, which disagreed with the page).
   const mins = (v: string) => parseInt(String(v).match(/\d+/)?.[0] ?? '0', 10)
   const totalMins = mins(recipe.prepTime) + mins(recipe.cookTime)
@@ -39,10 +40,10 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
   const clipped = full.length > 155 ? (cut.replace(/\s+\S*$/, '') || cut) + '…' : full
 
   return {
-    title: `${shortTitle} Recipe | SnapChef AI`,
+    title: `${title} | SnapChef AI`,
     description: clipped,
     openGraph: {
-      title: `${recipe.title} | SnapChef AI`,
+      title: `${title} | SnapChef AI`,
       description: recipe.description,
       images: [recipe.imageUrl || '/icons/icon-512.png'],
     },
@@ -61,12 +62,20 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
   }
 
   const relatedPairs = getRelatedPairsForRecipe(recipe, 6)
+  const title = displayTitle(recipe)
+  const pageUrl = `${SITE_URL}/recipe/${recipe.id}`
 
   // JSON-LD structured data for Google Rich Results
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Recipe',
-    name: recipe.title,
+    name: title,
+    url: pageUrl,
+    author: {
+      '@type': 'Organization',
+      name: 'SnapChef AI',
+      url: SITE_URL,
+    },
     description: recipe.description,
     image: [recipe.imageUrl || `${SITE_URL}/icons/icon-512.png`],
     prepTime: `PT${recipe.prepTime.replace(/\D/g, '')}M`,
@@ -80,6 +89,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
       name: `Step ${idx + 1}`,
       text: step,
       position: idx + 1,
+      url: `${pageUrl}#step-${idx + 1}`,
     })),
   }
 
@@ -125,7 +135,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-            {recipe.title}
+            {title}
           </h1>
 
           <p className="text-gray-600 dark:text-gray-300 text-base leading-relaxed">
@@ -154,7 +164,7 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
             baseServings={recipe.servings}
             ingredients={recipe.ingredients}
             instructions={recipe.instructions}
-            recipeTitle={recipe.title}
+            recipeTitle={title}
           />
         </div>
 

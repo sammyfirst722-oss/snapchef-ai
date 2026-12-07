@@ -5,6 +5,7 @@ import { ArrowLeft, FileText, Mail } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Terms of Service | SnapChef AI',
   description: 'Terms and conditions for using SnapChef AI.',
+  alternates: { canonical: '/terms' },
 }
 
 export default function TermsPage() {
