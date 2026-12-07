@@ -5,6 +5,7 @@ import { ArrowLeft, ShieldCheck, Camera, HardDrive, Mail } from 'lucide-react'
 export const metadata: Metadata = {
   title: 'Privacy Policy | SnapChef AI',
   description: 'How SnapChef AI collects, uses, and protects your information and camera access.',
+  alternates: { canonical: '/privacy' },
 }
 
 const UPDATED = 'September 24, 2026'

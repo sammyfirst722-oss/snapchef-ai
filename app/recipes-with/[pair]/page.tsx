@@ -10,6 +10,8 @@ import {
   getRecipesForPair,
 } from '@/lib/ingredient-pairs'
 import { IngredientPairDirectory } from '@/components/ingredient-pair-directory'
+import { canonicalPairSlug } from '@/lib/pair-canonical'
+import { displayTitle } from '@/lib/recipe-titles'
 import {
   ArrowLeft,
   Sparkles,
@@ -88,7 +90,8 @@ export async function generateMetadata({ params }: PairPageProps): Promise<Metad
       images: ['/icons/icon-512.png'],
     },
     alternates: {
-      canonical: `${SITE_URL}/recipes-with/${pair.slug}`,
+      // Pages that list exactly the same recipes as another pair page point to that main page.
+      canonical: `${SITE_URL}/recipes-with/${canonicalPairSlug(pair.slug)}`,
     },
   }
 }
@@ -101,7 +104,7 @@ export default async function IngredientPairPage({ params }: PairPageProps) {
     notFound()
   }
 
-  const recipes = getRecipesForPair(pair.slug)
+  const recipes = getRecipesForPair(pair.slug).map((r) => ({ ...r, title: displayTitle(r) }))
   const guide = getIngredientGuide(pair.slug)
 
   // Top related pairs that share one of the ingredients

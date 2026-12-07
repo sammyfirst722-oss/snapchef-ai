@@ -136,10 +136,11 @@ export function RecipeScaler({ baseServings, ingredients, instructions, recipeTi
             return (
               <button
                 key={idx}
+                id={`step-${idx + 1}`}
                 type="button"
                 aria-pressed={isDone}
                 onClick={() => toggleStep(idx)}
-                className={`w-full text-left flex items-start gap-4 p-4 rounded-2xl cursor-pointer transition-all border ${
+                className={`scroll-mt-20 w-full text-left flex items-start gap-4 p-4 rounded-2xl cursor-pointer transition-all border ${
                   isDone
                     ? 'bg-emerald-500/5 border-emerald-500/20 text-gray-500 dark:text-gray-400 line-through'
                     : 'bg-white dark:bg-gray-800/80 border-gray-100 dark:border-gray-700 hover:border-emerald-500/30 shadow-sm'

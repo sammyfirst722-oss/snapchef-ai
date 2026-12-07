@@ -3,6 +3,7 @@ import { Metadata } from 'next'
 import Link from 'next/link'
 import { RECIPES_DATA } from '@/lib/recipes-data'
 import { RecipesDirectory, type DirectoryRecipe } from '@/components/recipes-directory'
+import { displayTitle } from '@/lib/recipe-titles'
 import { Camera, Sparkles, Utensils } from 'lucide-react'
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 
 const DIRECTORY_RECIPES: DirectoryRecipe[] = RECIPES_DATA.map((r) => ({
   id: r.id,
-  title: r.title,
+  title: displayTitle(r),
   category: r.category,
   difficulty: r.difficulty,
   cookTime: r.cookTime,

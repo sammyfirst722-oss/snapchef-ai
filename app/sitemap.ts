@@ -2,6 +2,7 @@ import { SITE_URL } from '@/lib/site'
 import { MetadataRoute } from 'next'
 import { RECIPES_DATA } from '@/lib/recipes-data'
 import { INGREDIENT_PAIRS } from '@/lib/ingredient-pairs-data'
+import { isMainPair } from '@/lib/pair-canonical'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = `${SITE_URL}`
@@ -35,8 +36,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ]
 
-  // 2. Programmatic Ingredient Pair collections
-  const pairPages: MetadataRoute.Sitemap = INGREDIENT_PAIRS.map((pair) => ({
+  // 2. Programmatic Ingredient Pair collections (only main pages: look-alikes point their canonical there)
+  const pairPages: MetadataRoute.Sitemap = INGREDIENT_PAIRS.filter((pair) => isMainPair(pair.slug)).map((pair) => ({
     url: `${baseUrl}/recipes-with/${pair.slug}`,
     lastModified: now,
     changeFrequency: 'weekly',
