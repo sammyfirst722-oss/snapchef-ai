@@ -3,6 +3,10 @@
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { Search, Clock, ChefHat, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AdSlot } from '@/components/ads/AdSlot'
+
+// One in-feed ad after this many recipe cards (only when the page has more cards than this).
+const AD_AFTER_CARD = 6
 
 // Only the fields the list needs. Sending whole recipes (steps, every ingredient) made the
 // page about 2.7 MB; this slim shape keeps search working at a fraction of the size.
@@ -113,43 +117,47 @@ export function RecipesDirectory({ initialRecipes }: RecipesDirectoryProps) {
 
       {/* Recipe Cards Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {paginatedRecipes.map((recipe) => (
-          <Link
-            key={recipe.id}
-            href={`/recipe/${recipe.id}`}
-            className="group flex flex-col justify-between p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-md hover:border-emerald-500/30 transition-all duration-200"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-gray-400">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                  {recipe.category}
+        {paginatedRecipes.map((recipe, index) => (
+          <React.Fragment key={recipe.id}>
+            <Link
+              href={`/recipe/${recipe.id}`}
+              className="group flex flex-col justify-between p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-md hover:border-emerald-500/30 transition-all duration-200"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs font-semibold text-gray-400">
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                    {recipe.category}
+                  </span>
+                  <span>{recipe.difficulty}</span>
+                </div>
+
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-emerald-600 transition-colors line-clamp-1">
+                  {recipe.title}
+                </h3>
+
+                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                  {recipe.description}
+                </p>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between text-xs font-medium text-gray-500">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{recipe.cookTime}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <ChefHat className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{recipe.itemCount} items</span>
+                </div>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold group-hover:translate-x-1 transition-transform">
+                  View Recipe →
                 </span>
-                <span>{recipe.difficulty}</span>
               </div>
-
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-emerald-600 transition-colors line-clamp-1">
-                {recipe.title}
-              </h3>
-
-              <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
-                {recipe.description}
-              </p>
-            </div>
-
-            <div className="pt-4 mt-4 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between text-xs font-medium text-gray-500">
-              <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{recipe.cookTime}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <ChefHat className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{recipe.itemCount} items</span>
-              </div>
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold group-hover:translate-x-1 transition-transform">
-                View Recipe →
-              </span>
-            </div>
-          </Link>
+            </Link>
+            {index === AD_AFTER_CARD - 1 && paginatedRecipes.length > AD_AFTER_CARD && (
+              <AdSlot placement="recipesInFeed" className="sm:col-span-2 lg:col-span-3" />
+            )}
+          </React.Fragment>
         ))}
       </div>
 

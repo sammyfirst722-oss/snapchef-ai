@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ShieldCheck, Camera, HardDrive, Mail } from 'lucide-react'
+import { adsConfig } from '@/lib/ads.config'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | SnapChef AI',
@@ -85,12 +86,53 @@ export default function PrivacyPage() {
               <li>
                 <strong>Hosting:</strong> Deployed on Vercel with encrypted HTTPS transmission.
               </li>
+              {adsConfig.enabled && (
+                <li>
+                  <strong>Google AdSense:</strong> Shows ads on recipe pages for visitors who are not SnapChef Pro
+                  users (see Advertising below).
+                </li>
+              )}
             </ul>
           </section>
 
+          {/* Shown only while Google AdSense is switched on (see lib/ads.config.ts and ADS.md). */}
+          {adsConfig.enabled && (
+            <section>
+              <h2 className="text-lg font-bold text-foreground mb-2">5. Advertising</h2>
+              <p className="mb-2">
+                Recipe pages may show ads served by Google AdSense. SnapChef Pro users do not see ads. Google and its
+                partners use cookies and similar technologies to serve and measure ads and to limit fraud, and may use
+                information about your visits to this and other websites to show ads based on your interests. Your fridge
+                photos are never shared with advertisers.
+              </p>
+              <p>
+                You can turn off personalized ads at{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-emerald-600 underline underline-offset-2"
+                >
+                  Google Ads Settings
+                </a>{' '}
+                and learn more in{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-emerald-600 underline underline-offset-2"
+                >
+                  How Google uses information from sites that use its services
+                </a>
+                . Visitors in the European Economic Area, the UK, and Switzerland are asked for consent before
+                personalized ads are shown.
+              </p>
+            </section>
+          )}
+
           <section>
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
-              <Mail className="w-4 h-4 text-emerald-500" /> 5. Contact Us
+              <Mail className="w-4 h-4 text-emerald-500" /> {adsConfig.enabled ? '6' : '5'}. Contact Us
             </h2>
             <p>
               If you have any questions or data requests regarding this Privacy Policy, please email us
