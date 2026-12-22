@@ -6,6 +6,7 @@ import { RECIPES_DATA } from '@/lib/recipes-data'
 import { getRelatedPairsForRecipe } from '@/lib/ingredient-pairs'
 import { RecipeScaler } from '@/components/recipe-scaler'
 import { displayTitle } from '@/lib/recipe-titles'
+import { AdSlot } from '@/components/ads/AdSlot'
 import { ArrowLeft, Clock, ChefHat, Sparkles, Camera, Utensils } from 'lucide-react'
 
 interface RecipePageProps {
@@ -214,6 +215,9 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
             </div>
           </div>
         )}
+
+        {/* End of the recipe page, after the related collections (never next to the scan button). */}
+        <AdSlot placement="recipeDetail" />
       </main>
     </div>
   )
